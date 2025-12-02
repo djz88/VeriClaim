@@ -1,0 +1,85 @@
+import os
+from datetime import timedelta
+
+# ==================================================
+# SECURITY & DEPLOYMENT SETTINGS
+# ==================================================
+
+# 1. Host Configuration
+# In a multi-node setup behind a load balancer, you must allow the LB's host.
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "www.myapp.com,api.myapp.com").split(",")
+
+# 2. Database Configuration
+# Use Postgres for multi-node. It supports connection pooling (via PgBouncer ideally).
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.environ.get('DB_NAME', 'claims_db'),
+        'USER': os.environ.get('DB_USER', 'postgres'),
+        'PASSWORD': os.environ.get('DB_PASS', ''),
+        'HOST': os.environ.get('DB_HOST', 'db_primary_node'), # Point to Load Balancer or Primary
+        'PORT': '5432',
+    }
+}
+
+# 3. Session & Cache (CRITICAL for Multi-Node)
+# Sessions cannot be stored on the file system in a multi-node environment.
+# We use Redis here.
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": os.environ.get("REDIS_URL", "redis://redis-node:6379/1"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    }
+}
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "default"
+
+# 4. HTTPS & Cookie Security (Mandatory for "Current Standards")
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# 5. REST Framework & API Security
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework.authentication.SessionAuthentication', # For Browser
+        'rest_framework_simplejwt.authentication.JWTAuthentication', # For API Agents
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle'
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '100/day',
+        'user': '1000/day', # Limit for API agents
+    }
+}
+
+# 6. OAuth2 Configuration (using django-allauth)
+# This handles the complexity of OAuth flows securely.
+INSTALLED_APPS = [
+    # ... default apps ...
+    'django.contrib.sites',
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google', # Example provider
+    # ...
+]
+
+SITE_ID = 1
+
+# 7. Integration API Config (JWT)
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'ROTATE_REFRESH_TOKENS': True,
+}

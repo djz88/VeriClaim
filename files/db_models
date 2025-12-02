@@ -1,0 +1,80 @@
+from django.db import models
+from django.conf import settings
+from django.utils.translation import gettext_lazy as _
+from django.contrib.auth.models import AbstractUser
+
+# 1. Custom User Model
+# Always start a new Django project with a custom user model to allow 
+# future expansion (e.g., adding 'reputation_score' or 'organization').
+class User(AbstractUser):
+    is_editor = models.BooleanField(
+        default=False, 
+        help_text="Designates whether this user can verify claims."
+    )
+
+    class Meta:
+        db_table = 'auth_user'
+
+# 2. The Claim Model
+class Claim(models.Model):
+    class VerificationStatus(models.TextChoices):
+        UNVERIFIED = 'UN', _('Unverified')
+        VERIFIED = 'VE', _('Verified')
+        REJECTED = 'RE', _('Rejected/False')
+        NEEDS_INFO = 'NI', _('Needs More Info')
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='claims'
+    )
+    title = models.CharField(max_length=255)
+    description = models.TextField(help_text="Detailed explanation of the claim.")
+    
+    # Tracking
+    status = models.CharField(
+        max_length=2,
+        choices=VerificationStatus.choices,
+        default=VerificationStatus.UNVERIFIED,
+        db_index=True # Indexed for faster filtering by API
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.title} ({self.status})"
+
+    class Meta:
+        permissions = [
+            ("can_verify_claim", "Can change verification status"),
+        ]
+
+# 3. Evidence / Sources
+# Separated from Claim to allow multiple links per claim
+class Evidence(models.Model):
+    claim = models.ForeignKey(
+        Claim, 
+        on_delete=models.CASCADE, 
+        related_name='evidence'
+    )
+    url = models.URLField(blank=True, null=True)
+    description = models.CharField(max_length=500, blank=True)
+    is_primary_source = models.BooleanField(default=False)
+
+# 4. Verification History (Audit Trail)
+# Crucial for security and accountability
+class VerificationLog(models.Model):
+    claim = models.ForeignKey(
+        Claim, 
+        on_delete=models.CASCADE, 
+        related_name='logs'
+    )
+    editor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True
+    )
+    previous_status = models.CharField(max_length=2, choices=Claim.VerificationStatus.choices)
+    new_status = models.CharField(max_length=2, choices=Claim.VerificationStatus.choices)
+    notes = models.TextField(help_text="Why was this status changed?")
+    timestamp = models.DateTimeField(auto_now_add=True)
