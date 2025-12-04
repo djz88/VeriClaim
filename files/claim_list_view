@@ -1,0 +1,12 @@
+def claim_list_view(request):
+    claims = Claim.objects.all().order_by('-created_at')
+    return render(request, 'claims/claim_list.html', {'claims': claims})
+2.  **Settings**: Ensure your `settings.py` includes the templates directory:
+```python
+TEMPLATES = [{
+    'BACKEND': 'django.template.backends.django.DjangoTemplates',
+    'DIRS': [BASE_DIR / 'templates'], # <--- Important
+    'APP_DIRS': True,
+    # ...
+}]
+3.  **Run Migrations**: Since we added the Models earlier, run `python manage.py makemigrations` and `python manage.py migrate`.

@@ -1,33 +1,79 @@
-Django Claim Verification System - Project Structure
+# Fact-Checking Tool - Project Architecture
 
-1. Directory StructureThis structure adheres to the "Two Scoops of Django" best practices, separating configuration from apps and ensuring scalability.verification_project/
+This document describes the two main parts of the project: the **Generator Source** and the **Generated Application**.
+
+## 1. Generator Source Structure
+
+The root directory contains the source code for the application generator. This is what should be checked into version control.
+
+```
+.
+├── _deploy/
+│   ├── scripts/
+│   │   ├── setup.sh
+│   │   ├── phase1_setup.sh
+│   │   └── ...
+│   └── src/
+│       └── create_settings.py
+└── ... (documentation files like this one)
+```
+
+- **`_deploy/scripts/`**: Contains shell scripts that build the Django application.
+- **`_deploy/src/`**: Contains helper files (e.g., Python scripts that generate config files) used by the scripts.
+
+
+## 2. Generated Application Structure (`factchecking_tool/`)
+
+When you run `./_deploy/scripts/setup.sh run`, the following directory is created, containing the entire Django application. This directory is a build artifact and should not be manually edited.
+
+```
+factchecking_tool/
 ├── manage.py                   # Entry point for command line utilities
-├── .env                        # Environment variables (DB credentials, Secret Keys)
-├── requirements.txt            # Python dependencies
-├── Dockerfile                  # Container definition for multi-node deployment
-├── config/                     # Configuration Root
-│   ├── __init__.py
-│   ├── settings.py             # Main settings (imports from secure_settings.py)
+├── venv/                       # Python virtual environment
+├── config/                     # Main project configuration directory
+│   ├── settings.py             # Main settings file
 │   ├── urls.py                 # Main URL routing
-│   ├── wsgi.py                 # WSGI entry point for synchronous servers (Gunicorn)
-│   └── asgi.py                 # ASGI entry point for async capabilities
-├── apps/
-│   ├── __init__.py
-│   ├── users/                  # Custom User App
-│   │   ├── models.py           # CustomUser model
-│   │   └── views.py            # Login/OAuth logic
-│   └── claims/                 # Core Domain App
-│       ├── migrations/
-│       ├── models.py           # Claim, Evidence, VerificationLog
-│       ├── serializers.py      # DRF Serializers for API
-│       ├── urls.py             # App-specific routing
-│       ├── views.py            # UI Views and API ViewSets
-│       └── services.py         # Business logic (e.g., calling external verification agents)
+│   ├── wsgi.py                 # WSGI entry point
+│   └── asgi.py                 # ASGI entry point
+├── users/                      # Custom User App
+│   ├── models.py
+│   └── admin.py
+├── claims/                     # Core Domain App
+│   ├── migrations/
+│   ├── models.py
+│   ├── serializers.py
+│   ├── services.py
+│   ├── urls.py
+│   └── views.py
 └── templates/                  # Global HTML templates
     └── base.html
+```
 
-2. Multi-Node Deployment StrategyTo meet your requirement for a multi-node frontend and backend:Stateless Frontend (Django):Sessions: You cannot store user sessions in files (default). You must use Redis or the Database for session storage (SESSION_ENGINE). This allows a user to hit Node A for a request and Node B for the next without logging out.Static Files: Do not serve static files (CSS/JS) from the Django nodes. Use WhiteNoise or upload them to object storage (AWS S3, Google Cloud Storage, Azure Blob) during the build process.Load Balancer: Place Nginx or a Cloud Load Balancer in front of your Django nodes.Backend Database:PostgreSQL: Recommended. It supports master-slave replication.Read/Write Splitting: Django allows you to define multiple database connections. You can route "read" operations (public viewing claims) to read-replicas and "write" operations (adding claims/verification) to the primary node.
+## 3. Multi-Node Deployment Strategy
 
-3. Security & Access ControlAuthentication:Session Auth: For the web frontend (humans).Token/JWT Auth: For the Integration API (external tools/agents).Permissions:Group: Contributors: Can add_claim.Group: Editors: Can change_claim, delete_claim, and verify.Row-level Security: Users can only edit their own unverified claims.
+To meet your requirement for a multi-node frontend and backend:
 
-4. SuggestionsAsynchronous Verification: If the external agent is slow (LLM based), do not make the HTTP request inside the Django view. Use Celery or Django-RQ to offload the verification task to a background worker.Audit Logging: The VerificationLog model (included in code) is crucial. Never just toggle a boolean is_verified. Always track who changed it and why.API Throttling: The integration API should implement throttling (rate limiting) to prevent the external agents from overwhelming the database.
+- **Stateless Frontend (Django)**:
+    - **Sessions**: You must use Redis or the Database for session storage (`SESSION_ENGINE`). This allows a user to hit any application node without losing their session.
+    - **Static Files**: Use WhiteNoise to serve static files (CSS/JS) directly from the Django nodes, which simplifies deployment.
+- **Load Balancer**: Place Nginx or a Cloud Load Balancer in front of your Django nodes.
+- **Backend Database**:
+    - **PostgreSQL**: Recommended. It supports master-slave replication.
+    - **Read/Write Splitting**: Django allows you to define multiple database connections. You can route "read" operations to read-replicas and "write" operations to the primary node.
+
+## 4. Security & Access Control
+
+- **Authentication**:
+    - **Session Auth**: For the web frontend (humans).
+    - **Token/JWT Auth**: For the Integration API (external tools/agents).
+- **Permissions**:
+    - **Group**: `Contributors`: Can add claims.
+    - **Group**: `Editors`: Can change, delete, and verify claims.
+- **Row-level Security**: Users can only edit their own unverified claims.
+
+## 5. Suggestions
+
+- **Asynchronous Verification**: If an external verification agent is slow, use a task queue like Celery or Django-RQ to offload the verification task to a background worker.
+- **Audit Logging**: The `VerificationLog` model is crucial. Always track who changed a claim's status and why.
+- **API Throttling**: The integration API should implement throttling (rate limiting) to prevent external agents from overwhelming the system.
+

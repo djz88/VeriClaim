@@ -74,18 +74,18 @@ This document breaks down the development of the Django Claim Verification Syste
 1.  **Create Base Template**:
     *   Create a `templates` directory at the project root.
     *   Update the `DIRS` setting in `TEMPLATES` in `config/settings.py` to include this directory.
-    *   Create a `base.html` file with the main HTML structure, including blocks for content and scripts.
+    *   Create a `base.html` file with a modern structure using Tailwind CSS for styling. It will serve as the master layout.
 
 2.  **Create Frontend Views**:
-    *   In `apps/claims/views.py`, create Django views (not DRF views) to render the frontend pages. This includes a view to display a list of claims and a view to show the details of a single claim.
+    *   In `apps/claims/views.py`, create simple, function-based Django views to render the frontend pages. This includes a view for the main dashboard (listing claims) and views for creating and detailing claims.
 
 3.  **Create Frontend Templates**:
-    *   Create templates in `apps/claims/templates/claims/` that extend `base.html`.
-    *   `claim_list.html`: Display a table of claims.
-    *   `claim_detail.html`: Show detailed information for a claim, including its evidence and verification history. Include a form to submit new evidence.
+    *   Create templates in `templates/` and `apps/claims/templates/claims/` that extend `base.html`.
+    *   `claim_list.html`: The main dashboard to display a list of claims with modern status badges.
+    *   `login.html`: A clean, centered login form for user authentication.
 
-4.  **Implement Frontend Logic (JavaScript)**:
-    *   Add a JavaScript file to handle dynamic interactions, such as submitting the "verify" request from the claim detail page to the backend API without a page reload, using the `fetch()` API.
+4.  **Implement URL Routing**:
+    *   Update `config/urls.py` to wire up all the new frontend views, authentication URLs, and the existing API endpoints.
 
 ## Phase 5: Scalability & Deployment Preparation
 

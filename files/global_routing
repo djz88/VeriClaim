@@ -1,0 +1,30 @@
+from django.contrib import admin
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from apps.claims.views import ClaimViewSet, create_claim_view, claim_detail_view, verify_claim_view, claim_list_view
+
+# 1. API Router Setup
+# This automatically generates URLs like /api/claims/ and /api/claims/1/
+router = DefaultRouter()
+router.register(r'claims', ClaimViewSet, basename='api-claim')
+
+urlpatterns = [
+    # Admin Interface (Secure by default in Django)
+    path('admin/', admin.site.urls),
+
+    # 2. Authentication URLs (Login/Logout/Password Reset)
+    # Django provides these out of the box, we just need templates.
+    path('accounts/', include('django.contrib.auth.urls')),
+
+    # 3. Web Frontend URLs (HTML Views)
+    path('', claim_list_view, name='home'), # Dashboard
+    path('claims/create/', create_claim_view, name='create_claim'),
+    path('claims/<int:claim_id>/', claim_detail_view, name='claim_detail'),
+    path('claims/<int:claim_id>/verify/', verify_claim_view, name='verify_claim'),
+
+    # 4. API URLs (For your external AI Agents)
+    path('api/', include(router.urls)),
+    
+    # Optional: OAuth URLs if you installed django-allauth
+    # path('accounts/', include('allauth.urls')),
+]

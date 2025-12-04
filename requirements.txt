@@ -1,7 +1,0 @@
-django
-python-decouple
-django-redis
-psycopg2-binary
-djangorestframework
-djangorestframework-simplejwt
-django-allauth

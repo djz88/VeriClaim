@@ -1,0 +1,77 @@
+# Project Context for Gemini CLI
+
+## 0. Instructions for Gemini CLI
+
+**IMPORTANT:** The shell scripts located in `_deploy/scripts/` (e.g., `setup.sh`, `phase*.sh`) are designed to be run in a clean deployment environment to generate the application. **DO NOT execute these scripts within the code assist process.** Their execution is outside the scope of direct code modification assistance and can lead to unintended side effects or environment changes. Treat them as source code that *describes* the build process, not as commands to be run by the AI assistant.
+
+This document outlines the fundamental state and architecture of the `factchecking_tool` project. It is intended to be used as a reference to provide context for interactions with the Gemini CLI.
+
+## 1. Core Architecture: A Script-Generated Application
+
+The project follows a strict separation between generator source code and the generated application.
+
+- **Generator Source (`_deploy/`)**: The project's "source code" is the collection of scripts and their helper files, all located within the `_deploy` directory.
+    - `_deploy/scripts/`: Contains the `setup.sh` and `phase*.sh` bash scripts that orchestrate the entire build.
+    - `_deploy/src/`: Contains helper files, such as `create_settings.py`, which are read by the generator scripts.
+
+- **Generated Application (`factchecking_tool/`)**: When you run `./_deploy/scripts/setup.sh run`, the scripts generate a new directory, `factchecking_tool/`, which contains the complete, runnable Django application.
+
+- **Immutability of Source**: The generator scripts are designed to be immutable during the build process. They read from `_deploy/src/` but **only** write to the `factchecking_tool/` output directory. They must not modify their own source files.
+
+- **Treat Generated Files as Artifacts**: Because the application files in `factchecking_tool/` are generated, you should treat them as **build artifacts**. Do not edit files like `factchecking_tool/config/settings.py` directly, as your changes **will be destroyed** the next time `./_deploy/scripts/setup.sh run` is executed.
+
+
+## 2. The Setup and Execution Workflow
+
+To build the application, the contents of the root directory (containing `_deploy/`) should be placed in a clean build environment, and then the following commands should be run.
+
+### To Build and Run the Application:
+
+1.  **Clean the Build Environment (IMPORTANT):** Always start from a clean state.
+    ```bash
+    ./_deploy/scripts/setup.sh clean
+    ```
+    This command will remove the `factchecking_tool/` directory and other temporary files.
+
+2.  **Build and Run:**
+    *   **For simple local development (SQLite database):**
+        ```bash
+        ./_deploy/scripts/setup.sh run
+        ```
+        This will generate the app inside the `factchecking_tool/` directory and start the Django development server at `http://localhost:8000`.
+
+    *   **For a production-like Docker environment (PostgreSQL, Redis, Nginx):**
+        ```bash
+        ./_deploy/scripts/setup.sh run --docker
+        ```
+        This will generate the app inside `factchecking_tool/` and a `docker-compose.yml` at the root. You can then start the services with `docker-compose up`.
+
+### How the Scripts Work Together:
+
+- **`setup.sh`**: Creates the main `factchecking_tool/` output directory, creates the Python virtual environment inside it, installs dependencies, and creates the initial Django project structure. It then calls the `phase` scripts in order.
+- **`create_settings.py`**: A robust Python script (located in `_deploy/src/`) that generates the entire `settings.py` file.
+- **`phase1_setup.sh`**: Renames the project's default settings directory to `config/` within the `factchecking_tool/` directory.
+- **`phase2_setup.sh`**: Populates the `models.py` files, creates the admin interface, and runs database migrations.
+- **`phase3_setup.sh`**: Creates the API serializers, services, and user permission groups.
+- **`phase4_setup.sh`**: Creates all the frontend view logic and HTML templates.
+- **`phase5_setup.sh`**: Creates the `Dockerfile` and `docker-compose.yml` for deployment.
+
+## 3. Final Application Structure (Generated in `factchecking_tool/`)
+
+After running the setup, the generated `factchecking_tool/` directory will contain the running application:
+
+- **`factchecking_tool/`**
+    - **`manage.py`**: The Django command-line utility.
+    - **`venv/`**: The Python virtual environment for this application.
+    - **`config/`**: The main Django project directory.
+        - `settings.py`: The generated settings file.
+        - `urls.py`: The main URL router.
+    - **`claims/`**: The core application for managing claims.
+        - `models.py`, `views.py`, `serializers.py`, `templates/`
+    - **`users/`**: The application for the custom user model.
+    - **`db.sqlite3`**: The SQLite database file (if run in simple mode).
+
+Files generated at the project root:
+- **`Dockerfile` / `docker-compose.yml`**: Deployment files (if run in Docker mode).
+- **`.env`**: Environment variables, including the `SECRET_KEY`.
+
