@@ -6,7 +6,13 @@ set -e
 # Define the source directory for all generated code
 SRC_DIR="factchecking_tool"
 
-SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+# Get the absolute path to the script itself and its directory.
+# This is crucial for recursive calls after changing the directory.
+SCRIPT_PATH=$(realpath -s "${BASH_SOURCE[0]}")
+SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
+
+# Change to the project root, which is two directories up from the script's location.
+cd "$SCRIPT_DIR/../.."
 
 # --- Run All Phases ---
 if [ "$1" == "run" ]; then
@@ -19,8 +25,8 @@ if [ "$1" == "run" ]; then
     fi
 
     # The setup scripts are now in the _deploy/scripts/ directory
-    "$0" clean
-    "$0" # This will read the exported SETUP_MODE
+    "$SCRIPT_PATH" clean
+    "$SCRIPT_PATH" # This will read the exported SETUP_MODE
     source "$SCRIPT_DIR/phase1_setup.sh"
     source "$SCRIPT_DIR/phase2_setup.sh"
     source "$SCRIPT_DIR/phase3_setup.sh"
@@ -31,9 +37,31 @@ if [ "$1" == "run" ]; then
     if [ "$SETUP_MODE" == "DOCKER" ]; then
         echo "To start the Docker environment, run: docker-compose up"
     else
+        # Load test data if LOAD_TEST_DATA is not set or is true
+        if [ -z "$LOAD_TEST_DATA" ] || [ "$LOAD_TEST_DATA" = "true" ]; then
+            "$SCRIPT_PATH" testdata
+        fi
+        # Run tests before starting the server
+        "$SCRIPT_PATH" test
         # The script to run must be called from the root
-        "$0" start
+        "$SCRIPT_PATH" start
     fi
+    exit 0
+fi
+
+if [ "$1" == "testdata" ]; then
+    echo "Loading test data..."
+    cd "$SRC_DIR"
+    source venv/bin/activate
+    PYTHONPATH="." python ../_deploy/src/seed_data.py
+    exit 0
+fi
+
+if [ "$1" == "test" ]; then
+    echo "Running Django unit tests..."
+    cd "$SRC_DIR"
+    source venv/bin/activate
+    python manage.py test
     exit 0
 fi
 
@@ -57,6 +85,7 @@ if [ "$1" == "clean" ]; then
     rm -f .env docker-compose.yml Dockerfile requirements.txt .gitignore
     rm -rf proxy
     rm -f database_replication_strategy.md
+    rm -rf .git
     echo "Cleanup complete."
     exit 0
 fi
@@ -124,6 +153,7 @@ djangorestframework
 djangorestframework-simplejwt
 django-allauth
 django-filter
+Pillow
 EOL
 
 if [ "$SETUP_MODE" == "DOCKER" ]; then
@@ -165,10 +195,13 @@ echo "Creating Django apps in $SRC_DIR/..."
     if [ ! -d "claims" ]; then
         python manage.py startapp claims
     fi
+    if [ ! -d "integrations" ]; then
+        python manage.py startapp integrations
+    fi
 )
 
 echo ""
 echo "Setup complete!"
 echo "To activate the virtual environment, run: source $SRC_DIR/venv/bin/activate"
-echo "To clean up the environment, run: $0 clean"
+echo "To clean up the environment, run: $SCRIPT_PATH clean"
 echo "To proceed with project restructuring, run: source $SCRIPT_DIR/phase1_setup.sh"

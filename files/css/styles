@@ -1,0 +1,328 @@
+Navrhnu ti konkrétní směr + rovnou kód (SVG + CSS), který můžeš bez úprav použít.
+
+---
+
+## 1. Koncept loga pro **VeriClaim**
+
+Cíle:
+
+* jednoduché, moderní
+* komunita + ověřování výroků
+* open-source vibe
+* dobře škálovatelné (favicon, header, mobil)
+
+### Idea
+
+**Ikona:**
+
+* mluvící bublina = výroky / tvrzení
+* v ní **checkmark** = ověřeno
+* mírně „rounded“ tvary = přívětivé, komunitní
+* jednoduché, jednobarevné/duotón, žádné detaily
+
+**Text:**
+
+* „Veri“ zvýrazněné (ověření), „Claim“ sekundárně
+* bezpatkové písmo (Inter, Roboto, system-UI)
+
+---
+
+## 2. SVG ikona (pure CSS/HTML friendly)
+
+Toto můžeš uložit jako `vericlaim-logo.svg`:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Background bubble -->
+  <rect x="10" y="12" width="44" height="30" rx="10" ry="10" fill="#0f172a"/>
+  <!-- Tail of bubble -->
+  <polygon points="26,42 22,50 30,42" fill="#0f172a"/>
+  <!-- Checkmark -->
+  <path d="M20 28 L28 36 L44 20" 
+        fill="none" 
+        stroke="#22c55e" 
+        stroke-width="4" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"/>
+</svg>
+```
+
+Můžeš barvy měnit přes build script / CSS pokud to budeš embedovat jako inline SVG.
+
+---
+
+## 3. HTML struktura loga
+
+Např. v headeru:
+
+```html
+<header class="vc-header">
+  <div class="vc-logo">
+    <img src="/static/vericlaim-logo.svg" alt="VeriClaim logo" class="vc-logo-icon" />
+    <div class="vc-logo-text">
+      <span class="vc-logo-text-primary">Veri</span><span class="vc-logo-text-secondary">Claim</span>
+    </div>
+  </div>
+</header>
+```
+
+---
+
+## 4. Doporučené CSS (barvy, font, styl)
+
+Můžeš dát do `vericlaim.css`:
+
+```css
+:root {
+  /* Barevná paleta */
+  --vc-bg: #020617;          /* pozadí (tma) */
+  --vc-surface: #0b1120;     /* povrch / karty */
+  --vc-accent: #22c55e;      /* hlavní zelená (check) */
+  --vc-accent-soft: #4ade80; /* světlejší varianta */
+  --vc-text: #e5e7eb;        /* primární text */
+  --vc-text-muted: #9ca3af;  /* sekundární text */
+  --vc-border-subtle: #1f2933;
+
+  /* Typografie */
+  --vc-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+                  "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Základní styl stránky (volitelné) */
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--vc-font-sans);
+  background-color: var(--vc-bg);
+  color: var(--vc-text);
+}
+
+/* Header s logem */
+.vc-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 12px 20px;
+  background-color: var(--vc-surface);
+  border-bottom: 1px solid var(--vc-border-subtle);
+}
+
+/* Logo wrapper */
+.vc-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Ikona loga */
+.vc-logo-icon {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+/* Text loga */
+.vc-logo-text {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: baseline;
+}
+
+/* „Veri“ – ověření */
+.vc-logo-text-primary {
+  color: var(--vc-accent);
+}
+
+/* „Claim“ – neutrální část */
+.vc-logo-text-secondary {
+  color: var(--vc-text);
+  margin-left: 2px;
+}
+
+/* Hover efekt na logo (přátelské, ne agresivní) */
+.vc-logo:hover .vc-logo-text-primary {
+  color: var(--vc-accent-soft);
+}
+
+/* Příklad pro tlačítka ve stylu značky */
+.vc-button-primary {
+  background-color: var(--vc-accent);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #022c22;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--vc-font-sans);
+  font-size: 0.95rem;
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, background-color 0.15s ease-out;
+}
+
+.vc-button-primary:hover {
+  background-color: var(--vc-accent-soft);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
+}
+
+.vc-button-primary:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+```
+
+---
+
+## 5. Community / open-source feeling v UI
+
+Krátké tipy, které můžeš promítnout do dalších CSS komponent:
+
+* používej hodně **cards** s jemným borderem (`border-radius: 12px; border: 1px solid var(--vc-border-subtle);`)
+* tagy / štítky typu `community`, `verified`, `pending` dělej jako **chips**:
+  `border-radius: 999px; padding: 2px 10px; font-size: 0.75rem;`
+* `verified` → zelená, `disputed` → oranžová, `false` → červená, ale všechny mírně tlumené (#f97316, #ef4444 s průhledností).
+
+---
+
+Pokud chceš, můžu ti příště připravit i malou HTML landing stránku s tímto logem a barevnou paletou, aby bylo vidět, jak to celé sedí dohromady.
+
+**Zdroje:** žádné externí – návrh loga a CSS je čistě originální návrh bez použití konkrétních zdrojů.
+
+Jdu rovnou na věc – varianta pro **bílé pozadí**, upravené samotné logo + horizontální varianta s textem vpravo.
+
+---
+
+## 1) Upravené logo (SVG) pro bílé pozadí
+
+Ulož jako třeba `vericlaim-logo-light.svg`:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Mluvící bublina -->
+  <rect x="10" y="12" width="44" height="30" rx="10" ry="10"
+        fill="#f9fafb"
+        stroke="#0f172a"
+        stroke-width="2" />
+
+  <!-- Ocásek bubliny -->
+  <polygon points="26,42 22,50 30,42"
+           fill="#f9fafb"
+           stroke="#0f172a"
+           stroke-width="2"
+           stroke-linejoin="round" />
+
+  <!-- Checkmark (ověřeno) -->
+  <path d="M20 28 L28 36 L44 20"
+        fill="none"
+        stroke="#16a34a"
+        stroke-width="4"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>
+```
+
+* Funguje dobře na bílém pozadí: bublina je světle šedá, má tmavý obrys, checkmark výrazně zelený.
+* Je to jednoduché, moderní, bez závislosti na pozadí.
+
+---
+
+## 2) Horizontální varianta – logo vlevo, text „VeriClaim“ vpravo
+
+### HTML
+
+```html
+<div class="vc-brand">
+  <img src="/static/vericlaim-logo-light.svg"
+       alt="VeriClaim logo"
+       class="vc-logo-icon" />
+  <span class="vc-brand-text">
+    <span class="vc-brand-text-veri">Veri</span><span class="vc-brand-text-claim">Claim</span>
+  </span>
+</div>
+```
+
+(případně bez rozdělení Veri/Claim, pokud to nechceš stylisticky odlišovat)
+
+---
+
+## 3) CSS pro bílé pozadí + horizontální logo
+
+Klidně do `vericlaim.css`:
+
+```css
+:root {
+  --vc-bg: #ffffff;
+  --vc-surface: #f3f4f6;
+  --vc-accent: #16a34a;      /* zelená pro check / highlight */
+  --vc-accent-soft: #22c55e;
+  --vc-text: #111827;        /* skoro černá */
+  --vc-text-muted: #6b7280;
+  --vc-border-subtle: #e5e7eb;
+
+  --vc-font-sans: system-ui, -apple-system, BlinkMacSystemFont,
+                  "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue",
+                  Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--vc-bg);
+  color: var(--vc-text);
+  font-family: var(--vc-font-sans);
+}
+
+/* Horizontální brand */
+.vc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Ikona loga */
+.vc-logo-icon {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+/* Text vedle loga */
+.vc-brand-text {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.vc-brand-text-veri {
+  color: var(--vc-accent);
+}
+
+.vc-brand-text-claim {
+  color: var(--vc-text);
+}
+
+/* Jemný hover efekt na celý brand */
+.vc-brand:hover .vc-brand-text-veri {
+  color: var(--vc-accent-soft);
+}
+```
+
+Pokud máš už někde header, můžeš k tomu jen přidat:
+
+```css
+header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--vc-border-subtle);
+  background-color: var(--vc-bg);
+}
+```
+
+---
+
+Pokud mi pošleš screenshot nebo kousek UI, klidně ti doladím přesné odstíny a velikosti, ať to zapadne do zbytku aplikace.
+
+**Zdroje:** žádné externí, vše je vlastní návrh.
+
+
+

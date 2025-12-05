@@ -36,15 +36,23 @@ factchecking_tool/
 │   ├── wsgi.py                 # WSGI entry point
 │   └── asgi.py                 # ASGI entry point
 ├── users/                      # Custom User App
-│   ├── models.py
-│   └── admin.py
+│   ├── models.py               # User, Notification models
+│   ├── admin.py
+│   └── context_processors.py   # For global template variables (e.g. notification count)
 ├── claims/                     # Core Domain App
 │   ├── migrations/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── urls.py
-│   └── views.py
+│   ├── models.py               # Claim, Evidence, Tag models
+│   ├── forms.py                # Claim creation formsets
+│   ├── views.py                # View logic for claims
+│   ├── urls.py                 # URLs for claims app
+│   ├── signals.py              # Post-save signals for notifications
+│   └── templates/              # Templates specific to the claims app
+│       └── claims/
+│           ├── claim_form.html
+│           └── claim_detail.html
+├── integrations/               # App for external AI/LLM agent integrations
+│   ├── migrations/
+│   └── models.py
 └── templates/                  # Global HTML templates
     └── base.html
 ```

@@ -84,7 +84,9 @@ EOL
 
 # 5. Create User Groups
 echo "--- Debugging Permissions ---"
-python factchecking_tool/manage.py shell << END
+(
+    cd factchecking_tool
+    python manage.py shell << END
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from claims.models import Claim
@@ -94,10 +96,13 @@ print(f"Permissions for {content_type.app_label}.{content_type.model}:")
 for p in permissions:
     print(f"- {p.codename}")
 END
+)
 echo "--- End Debugging ---"
 
 echo "Creating user groups..."
-python factchecking_tool/manage.py shell << END
+(
+    cd factchecking_tool
+    python manage.py shell << END
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from claims.models import Claim
@@ -116,6 +121,7 @@ if created:
 else:
     print("Editors group already exists.")
 END
+)
 
 # 7. Git Commit
 echo "Committing Phase 3 changes..."

@@ -1,0 +1,269 @@
+Project Specification: Django Verification Platform ("VeriClaim")
+1. High-Level Architecture
+
+The application acts as a central repository for claims, enabling human verification supplemented by an extendable plugin system for AI/LLM agents. The architecture emphasizes modularity, separating core content (Claims) from user management and external integrations.
+Core Modules (Apps)
+
+    users: Extended user management, profiles, and notifications.
+
+    claims: Core logic for claims, evidence, tags, and verification status.
+
+    integrations (The Plugin System): An interface layer designed to route requests to external LLM agents.
+
+2. Database Schema (Models) Description
+A. App: users
+
+1. Model: UserProfile (or extended AbstractUser)
+
+    Purpose: Stores user-specific metadata and stats.
+
+    Fields:
+
+        bio: Text field for user description.
+
+        avatar: Image field.
+
+        reputation_score: Integer (calculated based on accepted claims).
+
+        is_verified_editor: Boolean (permissions flag).
+
+    Relationships: One-to-One with the default Django User.
+
+2. Model: Notification
+
+    Purpose: Asynchronous alerts for users.
+
+    Fields:
+
+        recipient: ForeignKey to User.
+
+        verb: String (e.g., "Your claim was verified", "Claim rejected").
+
+        target_object: GenericForeignKey (usually a Claim).
+
+        is_read: Boolean (default False).
+
+        severity: Choice (Info, Success, Warning, Danger).
+
+    Logic: Created automatically via Django Signals when a Claim status changes.
+
+B. App: claims
+
+1. Model: Tag
+
+    Purpose: Categorization for searchability.
+
+    Fields:
+
+        name: CharField (e.g., "Politics", "Science").
+
+        slug: SlugField (for URLs).
+
+        color_hex: CharField (stores standard HEX codes to color-code UI badges).
+
+2. Model: Claim
+
+    Purpose: The central entity.
+
+    Fields:
+
+        title: Short statement.
+
+        description: Detailed context.
+
+        verification_context: (Crucial) A text box where the author explains why it is true manually.
+
+        status: ChoiceField (Unverified, Verified, False, Needs Info).
+
+        ai_confidence_score: Float (0.0 - 1.0) - reserved for the Plugin system.
+
+    Relationships:
+
+        author: ForeignKey to User.
+
+        tags: ManyToMany with Tag.
+
+3. Model: Evidence
+
+    Purpose: To support "multiple sources" per claim.
+
+    Fields:
+
+        url: URLField.
+
+        description: Optional text describing what this link proves.
+
+        is_primary: Boolean (highlights the main source).
+
+    Relationships: Many-to-One link to Claim.
+
+3. The Plugin Architecture (Interface Layer)
+
+To satisfy the requirement for an "external agent plugin system," the app should implement a Service Interface Pattern.
+
+    Abstract Base Class (VerificationProvider):
+
+        Method verify(claim_text, evidence_urls): Must be implemented by plugins.
+
+    Registry: A dictionary in settings.py defining active plugins (e.g., ACTIVE_VERIFICATION_PLUGINS = ['apps.integrations.openai_agent', 'apps.integrations.local_mistral']).
+
+    Execution Flow:
+
+        User submits Claim.
+
+        System checks for active plugins.
+
+        System triggers a background task (Celery/Redis recommended) sending data to the plugin.
+
+        Plugin returns result -> Updates Claim.status and Claim.verification_log.
+
+4. URL Routing & Page Structure
+Public / General
+
+    / (Home/Feed)
+
+        View Logic: Displays list of Claims.
+
+        Features:
+
+            Sidebar/Header with Notification Bell (showing unread count).
+
+            Filter by Tag (color-coded badges).
+
+            Visual indicators for Status (Green check for Verified, Red X for False).
+
+    /search/
+
+        View Logic: Accepts GET parameter ?q=. Searches Claim titles, descriptions, and Tags.
+
+User Dashboard
+
+    /profile/<username>/
+
+        View Logic: Shows User Bio and a filtered list of claims.filter(author=user).
+
+        Stats: Display "Total Verified Claims" count.
+
+    /notifications/
+
+        View Logic: List of notifications. Clicking one marks it as "read" and redirects to the specific Claim.
+
+Claim Management
+
+    /claims/create/
+
+        Form Logic:
+
+            Input: Title, Description.
+
+            Input: verification_context (The manual explanation box).
+
+            Inline Formset: Evidence (allows adding dynamic rows of URLs).
+
+            Input: Tag selection.
+
+    /claims/<id>/ (Detail View)
+
+        View Logic: Shows full claim, all evidence links, manual verification text, and current status.
+
+        Admin/Editor Actions: Buttons to "Verify", "Reject", or "Request LLM Scan" (if user has permissions).
+
+5. UI/UX & Context Processors
+
+Status Visuals
+
+    The frontend templates must implement a mapping system:
+
+        Status VE (Verified) -> CSS Class border-green-500 bg-green-50.
+
+        Status RE (Rejected) -> CSS Class border-red-500 bg-red-50.
+
+        Status UN (Unverified) -> CSS Class border-gray-300 bg-white.
+
+Notification Bell
+
+    Context Processor: A global function injected into settings.TEMPLATES.
+
+    Logic: It queries Notification.objects.filter(recipient=request.user, is_read=False).count() and passes this variable to the Navbar in base.html.
+
+6. Admin Interface Strategy
+
+Standard Django Admin is sufficient but needs customization:
+
+    Claims Admin:
+
+        Use TabularInline for Evidence (so admins can see links directly inside the Claim edit page).
+
+        Add list_filter for Status and Tags.
+
+        Add search_fields for Author username and Claim title.
+
+    Users Admin:
+
+        Add the is_verified_editor toggle to the standard User change form.
+
+7. AI Agent Implementation Strategy (Hybrid Cloud/Local)
+
+To integrate generative AI for fact-checking (utilizing tools like OpenFactVerification or AskVeracity), the system must support two distinct operation modes via a unified API.
+7.1. Agentic Workflow Definition
+
+The AI agent must not merely "generate text." It must follow a Chain-of-Thought (CoT) or ReAct (Reason + Act) workflow:
+
+    Decomposition: Break the user's claim into checkable atomic facts.
+
+    Retrieval:
+
+        Cloud Mode: Use Search APIs (Google/Bing/Perplexity) to find 3rd party sources.
+
+        Local Mode: Search a local vector database (RAG) or perform specific specialized checks.
+
+    Verification: Compare the atomic facts against the retrieved evidence.
+
+    Synthesis: Generate a final JSON object containing a verdict score (0-100) and a textual explanation.
+
+7.2. Implementation A: Cloud (API Wrapper)
+
+    Use Case: Low maintenance, high availability.
+
+    Infrastructure: Runs directly within the Django Celery Worker.
+
+    Logic:
+
+        The VerificationProvider class makes HTTP requests to an LLM provider (e.g., OpenAI, Anthropic).
+
+        Prompt Engineering: The prompt must strictly enforce JSON output: { "verdict": "True", "confidence": 0.9, "reasoning": "..." }.
+
+7.3. Implementation B: Local (The "Sidecar" Pattern)
+
+    Use Case: Privacy, zero-cost inference, usage of specialized open-source fact-checking models (OpenFactVerification).
+
+    Constraint: Local LLMs (Llama 3, Mistral) are too heavy to run inside the Django process.
+
+    Infrastructure:
+
+        Separate Container: The local model runs in a separate Docker container (e.g., vericlaim-agent-local) exposing a REST API (using FastAPI or Flask).
+
+        GPU Access: This container requires NVIDIA Runtime access.
+
+        Django Role: Django sends an HTTP POST to http://local-agent:8000/check with the claim data.
+
+    Specifics for OpenFactVerification:
+
+        Since OpenFactVerification is a Python library, it should be wrapped in the FastAPI container.
+
+        Django does not import the library directly to avoid dependency conflicts (PyTorch versions, etc.).
+
+7.4. Data Contract (JSON)
+
+Regardless of the mode (Cloud or Local), the plugin must return this structure to Django:
+
+{
+  "claim_id": 123,
+  "status": "VERIFIED",
+  "confidence_score": 0.95,
+  "summary": "The claim is supported by multiple primary sources.",
+  "sources_used": [
+    {"url": "[https://source1.com](https://source1.com)", "relevance": "High"}
+  ]
+}
+

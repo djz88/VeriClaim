@@ -27,7 +27,7 @@ if [ "$SETUP_MODE" == "DOCKER" ]; then
     # 1. Create Nginx Proxy Configuration
     echo "Creating Nginx proxy configuration..."
     mkdir -p proxy/ssl
-    
+
     cat > proxy/nginx.conf << 'EOL'
 upstream web_server {
     server web:8000;

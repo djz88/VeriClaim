@@ -69,8 +69,9 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(','
 
 # Application definition
 INSTALLED_APPS = [
-    'claims',
+    'claims.apps.ClaimsConfig',
     'users',
+    'integrations',
     'rest_framework',
     'rest_framework_simplejwt',
     'allauth',
@@ -110,6 +111,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'users.context_processors.global_context',
             ],
         }},
     }},
@@ -145,6 +147,10 @@ USE_TZ = True
 
 {static_settings}
 
+# Media files (user uploads)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -152,6 +158,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'
 
 SITE_ID = 1
+
+# Django-allauth settings
+LOGIN_REDIRECT_URL = '/' # Redirect to home page (claim list) after login
+ACCOUNT_LOGOUT_ON_GET = True # Prevent CSRF on logout
+ACCOUNT_EMAIL_VERIFICATION = 'none' # No email verification for simplicity
 
 # REST Framework & API Security
 REST_FRAMEWORK = {{
