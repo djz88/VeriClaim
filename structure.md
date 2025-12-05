@@ -34,7 +34,8 @@ factchecking_tool/
 │   ├── settings.py             # Main settings file
 │   ├── urls.py                 # Main URL routing
 │   ├── wsgi.py                 # WSGI entry point
-│   └── asgi.py                 # ASGI entry point
+│   ├── asgi.py                 # ASGI entry point
+│   └── celery.py               # Celery application instance
 ├── users/                      # Custom User App
 │   ├── models.py               # User, Notification models
 │   ├── admin.py
@@ -47,6 +48,7 @@ factchecking_tool/
 │   ├── views.py                # View logic for claims
 │   ├── urls.py                 # URLs for claims app
 │   ├── signals.py              # Post-save signals for notifications
+│   ├── tasks.py                # Celery tasks for claims processing
 │   └── templates/              # Templates specific to the claims app
 │       └── claims/
 │           ├── claim_form.html

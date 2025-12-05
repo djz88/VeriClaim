@@ -130,6 +130,26 @@ class UpdateClaimStatusView(LoginRequiredMixin, UserPassesTestMixin, View):
             )
         return redirect('claims:claim_detail', pk=claim.pk)
 
+from django.contrib import messages
+class TriggerAIVerificationView(LoginRequiredMixin, UserPassesTestMixin, View):
+    def test_func(self):
+        # Only verified editors can trigger AI verification
+        return self.request.user.is_verified_editor
+
+    def post(self, request, pk):
+        from .tasks import verify_claim_with_ai # Import the Celery task
+        claim = get_object_or_404(Claim, pk=pk)
+        
+        # Check if claim is already in a final state (optional, but good practice)
+        if claim.status in [Claim.VerificationStatus.VERIFIED, Claim.VerificationStatus.REJECTED]:
+            messages.warning(request, f"Claim '{claim.title}' is already {claim.get_status_display()}.")
+            return redirect('claims:claim_detail', pk=claim.pk)
+
+        # Trigger the Celery task
+        verify_claim_with_ai.delay(claim.id)
+        messages.success(request, f"AI verification for claim '{claim.title}' has been queued.")
+        return redirect('claims:claim_detail', pk=claim.pk)
+
 class ClaimDetailView(DetailView):
     model = Claim
     template_name = 'claims/claim_detail.html'

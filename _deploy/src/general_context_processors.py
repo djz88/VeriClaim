@@ -1,8 +1,10 @@
 from claims.models import Tag
+from decouple import config
 
 def global_context(request):
     """
-    Makes the count of unread notifications and a list of all tags available globally in templates.
+    Makes the count of unread notifications, a list of all tags, and the AI agent status
+    available globally in templates.
     """
     context = {}
 
@@ -14,5 +16,11 @@ def global_context(request):
 
     # All tags for filtering
     context['all_tags'] = Tag.objects.all().order_by('name')
+
+    # AI Integration Flag
+    context['USE_AI_AGENTS'] = config('USE_AI_AGENTS', default=False, cast=bool)
+    if context['USE_AI_AGENTS']:
+        context['OLLAMA_API_URL'] = config('OLLAMA_API_URL', default='http://ollama_sidecar:11434/api/generate')
+        context['OLLAMA_MODEL_NAME'] = config('OLLAMA_MODEL_NAME', default='llama2')
     
     return context

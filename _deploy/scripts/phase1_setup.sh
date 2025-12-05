@@ -90,6 +90,16 @@ sed -i "s/factchecking_tool.settings/config.settings/g" factchecking_tool/config
 sed -i "s/factchecking_tool.settings/config.settings/g" factchecking_tool/config/asgi.py
 echo "Updated manage.py, wsgi.py, and asgi.py."
 
+# 6. Conditionally set up Celery for AI integration
+if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
+    echo "Setting up Celery configuration for AI integration..."
+    cp "$(dirname "$SCRIPT_DIR")/src/celery.py" factchecking_tool/config/celery.py
 
+    # Modify factchecking_tool/config/__init__.py to load Celery app
+    echo "from .celery import app as celery_app" >> factchecking_tool/config/__init__.py
+    echo "__all__ = ('celery_app',)" >> factchecking_tool/config/__init__.py
+else
+    echo "AI integration (Celery) is disabled. Skipping Celery setup."
+fi
 
 echo "--- Phase 1 Setup Complete ---"

@@ -8,6 +8,9 @@ from .admin import ClaimAdmin
 from django.contrib.auth.models import Permission
 from rest_framework.test import APITestCase
 from rest_framework import status
+from unittest.mock import patch
+from django.test import override_settings
+
 
 
 class ClaimModelTest(TestCase):
@@ -111,6 +114,9 @@ class NotificationSignalTest(TestCase):
         self.assertTrue(notification_exists)
 
 
+from unittest.mock import patch
+from django.test import override_settings
+
 class AdminAndPermissionsTest(TestCase):
     def setUp(self):
         self.site = AdminSite()
@@ -119,6 +125,33 @@ class AdminAndPermissionsTest(TestCase):
         change_perm = Permission.objects.get(codename='change_claim')
         self.editor.user_permissions.add(change_perm)
         self.claim = Claim.objects.create(author=self.user, title='Admin Test Claim', status=Claim.VerificationStatus.UNVERIFIED)
+
+    @override_settings(USE_AI_AGENTS=True)
+    def test_trigger_ai_verification_admin_action(self):
+        try:
+            from claims.tasks import verify_claim_with_ai
+        except ImportError:
+            self.skipTest("AI tasks are not installed. Skipping AI admin action test.")
+
+        with patch('claims.tasks.verify_claim_with_ai.delay') as mock_delay:
+            self.client.login(username='editor', password='password123')
+            
+            url = reverse('admin:claims_claim_changelist')
+            
+            data = {
+                'action': 'verify_claims_with_ai',
+                '_selected_action': [str(self.claim.id)],
+            }
+            
+            response = self.client.post(url, data, follow=True)
+            
+            self.assertEqual(response.status_code, 200)
+            mock_delay.assert_called_once_with(self.claim.id)
+            
+            # Check for the message directly in the response context
+            messages = list(response.context['messages'])
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(str(messages[0]), "AI verification has been queued for 1 claims.")
 
     def test_claim_status_change_in_admin_creates_log(self):
         self.client.login(username='editor', password='password123')

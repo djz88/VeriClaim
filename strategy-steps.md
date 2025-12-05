@@ -55,12 +55,14 @@ This section describes the core database schema and business logic.
 
 ### **4. Asynchronous AI "Sidecar" Integration**
 
--   **Description**: This is the most critical and complex feature. To prevent the main web application from blocking on long-running AI tasks, a "sidecar" architecture is specified. This involves:
+-   **Description**: This is the most critical and complex feature. To prevent the main web application from blocking on long-running AI tasks, a "sidecar" architecture is specified. This involves conditional integration of:
     1.  **Celery & Redis**: To manage a background task queue.
-    2.  **Dockerized Services**: A `docker-compose.yml` file defining services for the web app, a Celery worker, Redis, and an `ollama_sidecar`.
+    2.  **Dockerized Services**: A `docker-compose.yml` file conditionally defining services for the web app, a Celery worker, Redis, and an `ollama_sidecar`.
     3.  **Ollama Sidecar**: A dedicated container running a local LLM service (like Ollama) that exposes an API on the internal Docker network.
     4.  **Asynchronous Workflow**: When a verification is requested, a task is sent to Celery. The Celery worker then makes an HTTP call to the Ollama sidecar to perform the actual verification, receives the result, and updates the database.
--   **Relevant Script(s)**: To be implemented, likely by expanding `_deploy/scripts/phase5_setup.sh` or by creating a new `_deploy/scripts/phase6_setup.sh`.
--   **Status**: <span style="color:red">**Not Implemented.**</span>
-    -   **Issue**: This entire architecture is missing. The `integrations` app is empty, and the `docker-compose.yml` file in `phase5_setup.sh` does not define the `celery_worker` or `ollama_sidecar` services.
-    -   **Action Needed**: This requires a major implementation effort.
+-   **Relevant Script(s)**: `_deploy/scripts/setup.sh`, `_deploy/scripts/phase1_setup.sh`, `_deploy/scripts/phase2_setup.sh`, `_deploy/scripts/phase4_setup.sh`, `_deploy/scripts/phase5_setup.sh`
+-   **Status**: <span style="color:green">**Implemented (Optional).**</span>
+    -   **Conditional Integration**: The entire architecture (Celery, Redis, Ollama services, UI triggers, and dependencies) is now conditionally integrated, controlled by the `USE_AI_AGENTS` environment variable.
+    -   **Celery Task**: A Celery task `verify_claim_with_ai` has been implemented to handle the asynchronous verification.
+    -   **UI Trigger**: A conditional "Verify with AI" button and a `TriggerAIVerificationView` have been added to the claim detail page.
+    -   **Docker Orchestration**: `docker-compose.yml` has been updated to conditionally include `redis`, `celery_worker`, and `ollama_sidecar` services.

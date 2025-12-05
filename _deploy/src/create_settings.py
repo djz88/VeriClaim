@@ -193,6 +193,16 @@ SIMPLE_JWT = {{
     'ROTATE_REFRESH_TOKENS': True,
 }}
 {cache_session_settings}
+
+# Celery Configuration for Asynchronous Tasks (AI Integration)
+USE_AI_AGENTS = config('USE_AI_AGENTS', default=False, cast=bool)
+if USE_AI_AGENTS:
+    CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
+    CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/0')
+    CELERY_ACCEPT_CONTENT = ['json']
+    CELERY_TASK_SERIALIZER = 'json'
+    CELERY_RESULT_SERIALIZER = 'json'
+
 """
     # Clean up empty lines from the middleware
     return os.linesep.join([s for s in settings_template.splitlines() if s.strip()])

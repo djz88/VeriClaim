@@ -148,6 +148,15 @@ cp "$(dirname "$SCRIPT_DIR")/src/claims_signals.py" factchecking_tool/claims/sig
 
 cp "$(dirname "$SCRIPT_DIR")/src/claims_apps.py" factchecking_tool/claims/apps.py
 
+# Conditionally copy tasks file for AI integration
+if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
+    echo "AI integration enabled: copying Celery tasks..."
+    cp "$(dirname "$SCRIPT_DIR")/src/claims_tasks.py" factchecking_tool/claims/tasks.py
+else
+    echo "AI integration disabled: creating empty tasks file."
+    touch factchecking_tool/claims/tasks.py
+fi
+
 # 2. Set Up Admin Interface
 echo "Creating context processor for notifications..."
 cp "$(dirname "$SCRIPT_DIR")/src/general_context_processors.py" factchecking_tool/users/context_processors.py
@@ -173,7 +182,125 @@ class CustomUserAdmin(UserAdmin):
 
 EOL
 
-cat > factchecking_tool/claims/admin.py << EOL
+# Check if AI agent is enabled
+if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
+  # AI features enabled in Admin
+  cat > factchecking_tool/claims/admin.py << EOL
+from django.contrib import admin, messages
+from django.shortcuts import render
+from django.http import HttpResponseRedirect
+from .models import Claim, Evidence, VerificationLog
+from .admin_forms import VerificationNotesForm, ClaimAdminForm
+from .tasks import verify_claim_with_ai
+
+class EvidenceInline(admin.TabularInline):
+    model = Evidence
+    extra = 1
+
+@admin.register(Claim)
+class ClaimAdmin(admin.ModelAdmin):
+    form = ClaimAdminForm
+    inlines = [EvidenceInline]
+    list_display = ('title', 'status', 'author', 'created_at', 'ai_confidence_score')
+    list_filter = ('status', 'tags', 'created_at')
+    search_fields = ('title', 'author__username')
+    actions = ['verify_claims', 'reject_claims', 'verify_claims_with_ai']
+    
+    readonly_fields = ('ai_confidence_score',)
+    
+    fieldsets = (
+        (None, {
+            'fields': ('title', 'description', 'author', 'tags')
+        }),
+        ('Status', {
+            'fields': ('status', 'change_reason'),
+        }),
+        ('Verification', {
+            'fields': ('verification_context', 'ai_confidence_score'),
+        }),
+    )
+
+    @admin.action(description='Verify selected claims with AI')
+    def verify_claims_with_ai(self, request, queryset):
+        for claim in queryset:
+            verify_claim_with_ai.delay(claim.id)
+        self.message_user(request, f"AI verification has been queued for {queryset.count()} claims.", messages.INFO)
+        return HttpResponseRedirect(request.get_full_path())
+
+    def save_model(self, request, obj, form, change):
+        previous_status = None
+        if not obj._state.adding:
+            try:
+                # Get the old object to compare status
+                old_obj = Claim.objects.get(pk=obj.pk)
+                previous_status = old_obj.status
+            except Claim.DoesNotExist:
+                pass  # Should not happen on an edit
+
+        super().save_model(request, obj, form, change)
+
+        # If status has changed, create a log entry
+        if previous_status and obj.status != previous_status:
+            notes = form.cleaned_data.get('change_reason', 'Status changed directly in admin.')
+            VerificationLog.objects.create(
+                claim=obj,
+                editor=request.user,
+                previous_status=previous_status,
+                new_status=obj.status,
+                notes=notes
+            )
+
+    def update_status(self, request, queryset, new_status):
+        # This view is displayed when the action is chosen
+        if 'apply' in request.POST:
+            # The user has submitted the form
+            form = VerificationNotesForm(request.POST)
+            if form.is_valid():
+                notes = form.cleaned_data['notes']
+                for claim in queryset:
+                    VerificationLog.objects.create(
+                        claim=claim,
+                        editor=request.user,
+                        previous_status=claim.status,
+                        new_status=new_status,
+                        notes=notes
+                    )
+                    claim.status = new_status
+                    claim.save()
+                
+                self.message_user(request, f"Successfully updated {queryset.count()} claims.", messages.SUCCESS)
+                return HttpResponseRedirect(request.get_full_path())
+        else:
+            form = VerificationNotesForm()
+
+        return render(request, 'admin/claim_status_intermediate.html', {
+            'claims': queryset,
+            'form': form,
+            'status_to_set': new_status.label,
+        })
+
+    @admin.action(description='Verify selected claims')
+    def verify_claims(self, request, queryset):
+        return self.update_status(request, queryset, Claim.VerificationStatus.VERIFIED)
+
+    @admin.action(description='Reject selected claims')
+    def reject_claims(self, request, queryset):
+        return self.update_status(request, queryset, Claim.VerificationStatus.REJECTED)
+
+@admin.register(Evidence)
+class EvidenceAdmin(admin.ModelAdmin):
+    list_display = ('claim', 'url', 'created_at')
+    search_fields = ('url', 'description')
+
+@admin.register(VerificationLog)
+class VerificationLogAdmin(admin.ModelAdmin):
+    list_display = ('claim', 'editor', 'new_status', 'timestamp')
+    list_filter = ('editor', 'new_status', 'timestamp')
+    search_fields = ('claim__title', 'editor__username', 'notes')
+EOL
+else
+  # Original Admin without AI features
+  cat > factchecking_tool/claims/admin.py << EOL
 from django.contrib import admin, messages
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
@@ -276,6 +403,7 @@ class VerificationLogAdmin(admin.ModelAdmin):
     list_filter = ('editor', 'new_status', 'timestamp')
     search_fields = ('claim__title', 'editor__username', 'notes')
 EOL
+fi
 
 # Create the template for the intermediate admin action page
 mkdir -p factchecking_tool/templates/admin

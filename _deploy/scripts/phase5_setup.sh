@@ -96,7 +96,8 @@ services:
     env_file: ./.env
     depends_on:
       - db
-      - redis
+      # Conditionally depend on redis if AI agent is enabled
+$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then echo "      - redis"; fi)
 
   proxy:
     image: nginx:latest
@@ -115,15 +116,41 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data/
     environment:
-      - POSTGRES_DB=\\\${DB_NAME}
-      - POSTGRES_USER=\\\${DB_USER}
-      - POSTGRES_PASSWORD=\\\${DB_PASS}
+      - POSTGRES_DB=\${DB_NAME}
+      - POSTGRES_USER=\${DB_USER}
+      - POSTGRES_PASSWORD=\${DB_PASS}
 
+$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then cat <<'EOFA'
   redis:
-    image: redis:6
+    image: redis:6-alpine # Using alpine for smaller image size
+
+  celery_worker:
+    build: .
+    command: celery -A config worker -l info
+    volumes:
+      - ./factchecking_tool:/app
+    env_file: ./.env
+    depends_on:
+      - redis
+      - db
+    environment:
+      # Ensure Celery knows about the broker
+      - CELERY_BROKER_URL=redis://redis:6379/0
+
+  ollama_sidecar:
+    image: ollama/ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434" # Expose Ollama port for external access if needed
+    environment:
+      - OLLAMA_HOST=0.0.0.0 # Allow Ollama to listen on all interfaces
+EOFA
+fi)
 
 volumes:
   postgres_data:
+$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then echo "  ollama_data:"; fi)
 EOL
 
 else

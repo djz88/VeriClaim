@@ -270,6 +270,12 @@ cat > factchecking_tool/claims/templates/claims/claim_detail.html << EOL
             <input type="hidden" name="status" value="RE">
             <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">Reject</button>
         </form>
+        {% if USE_AI_AGENTS %}
+        <form action="{% url 'claims:ai_verify' object.pk %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">Verify with AI</button>
+        </form>
+        {% endif %}
     </div>
 </div>
 {% endif %}
@@ -487,7 +493,8 @@ from .views import (
     ClaimListView, 
     UpdateClaimStatusView,
     ClaimUpdateView,
-    PublishClaimView
+    PublishClaimView,
+    TriggerAIVerificationView
 )
 
 app_name = 'claims'
@@ -499,6 +506,7 @@ urlpatterns = [
     path('<int:pk>/edit/', ClaimUpdateView.as_view(), name='claim_edit'),
     path('<int:pk>/publish/', PublishClaimView.as_view(), name='claim_publish'),
     path('<int:pk>/update_status/', UpdateClaimStatusView.as_view(), name='update_status'),
+    path('<int:pk>/ai_verify/', TriggerAIVerificationView.as_view(), name='ai_verify'),
 ]
 EOL
 
@@ -526,3 +534,33 @@ if settings.DEBUG:
 EOL
 
 echo "--- Phase 4 Setup Complete ---"
+
+# Create a custom admin index to show AI config if enabled
+cat > factchecking_tool/templates/admin/index.html << EOL
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block content %}
+{{ block.super }}
+{% if USE_AI_AGENTS %}
+<div class="app-claims module">
+    <table>
+        <caption>
+            <a href="#" class="section" title="AI Agent Configuration">{% translate 'AI Agent Configuration' %}</a>
+        </caption>
+        <tbody>
+            <tr>
+                <th scope="row">Ollama API URL</th>
+                <td>{{ OLLAMA_API_URL }}</td>
+            </tr>
+            <tr>
+                <th scope="row">Ollama Model Name</th>
+                <td>{{ OLLAMA_MODEL_NAME }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
+EOL
+

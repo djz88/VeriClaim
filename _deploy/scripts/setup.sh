@@ -154,6 +154,7 @@ djangorestframework-simplejwt
 django-allauth
 django-filter
 Pillow
+requests
 EOL
 
 if [ "$SETUP_MODE" == "DOCKER" ]; then
@@ -162,6 +163,14 @@ psycopg2-binary
 django-redis
 whitenoise
 gunicorn
+EOL
+fi
+
+# Conditionally add Celery and Redis dependencies for AI integration
+if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
+    cat >> requirements.txt << EOL
+celery
+redis
 EOL
 fi
 
