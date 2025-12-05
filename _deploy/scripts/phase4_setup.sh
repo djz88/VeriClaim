@@ -550,6 +550,16 @@ cat > factchecking_tool/templates/admin/index.html << EOL
         </caption>
         <tbody>
             <tr>
+                <th scope="row">AI Provider</th>
+                <td>{{ AI_PROVIDER }}</td>
+            </tr>
+            {% if AI_PROVIDER == 'gemini' %}
+            <tr>
+                <th scope="row">Gemini Model Name</th>
+                <td>{{ GEMINI_MODEL_NAME }}</td>
+            </tr>
+            {% else %}
+            <tr>
                 <th scope="row">Ollama API URL</th>
                 <td>{{ OLLAMA_API_URL }}</td>
             </tr>
@@ -557,6 +567,7 @@ cat > factchecking_tool/templates/admin/index.html << EOL
                 <th scope="row">Ollama Model Name</th>
                 <td>{{ OLLAMA_MODEL_NAME }}</td>
             </tr>
+            {% endif %}
         </tbody>
     </table>
 </div>

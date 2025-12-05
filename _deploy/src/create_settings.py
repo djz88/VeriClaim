@@ -203,6 +203,15 @@ if USE_AI_AGENTS:
     CELERY_TASK_SERIALIZER = 'json'
     CELERY_RESULT_SERIALIZER = 'json'
 
+    # AI Provider Configuration
+    AI_PROVIDER = config('AI_PROVIDER', default='ollama')
+    if AI_PROVIDER == 'gemini':
+        GEMINI_API_KEY = config('GEMINI_API_KEY')
+        GEMINI_MODEL_NAME = config('GEMINI_MODEL_NAME', default='gemini-pro')
+    else:  # ollama
+        OLLAMA_API_URL = config('OLLAMA_API_URL', default='http://localhost:11434/api/generate')
+        OLLAMA_MODEL_NAME = config('OLLAMA_MODEL_NAME', default='mistral')
+
 """
     # Clean up empty lines from the middleware
     return os.linesep.join([s for s in settings_template.splitlines() if s.strip()])

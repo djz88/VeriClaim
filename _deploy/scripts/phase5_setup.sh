@@ -136,6 +136,7 @@ $(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; th
     environment:
       # Ensure Celery knows about the broker
       - CELERY_BROKER_URL=redis://redis:6379/0
+$(if [ "$(echo "${AI_PROVIDER}" | tr '[:upper:]' '[:lower:]')" == "ollama" ]; then cat <<'EOFB'
 
   ollama_sidecar:
     image: ollama/ollama
@@ -145,12 +146,14 @@ $(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; th
       - "11434:11434" # Expose Ollama port for external access if needed
     environment:
       - OLLAMA_HOST=0.0.0.0 # Allow Ollama to listen on all interfaces
+EOFB
+fi)
 EOFA
 fi)
 
 volumes:
   postgres_data:
-$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then echo "  ollama_data:"; fi)
+$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ] && [ "$(echo "${AI_PROVIDER}" | tr '[:upper:]' '[:lower:]')" == "ollama" ]; then echo "  ollama_data:"; fi)
 EOL
 
 else

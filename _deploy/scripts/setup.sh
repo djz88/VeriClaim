@@ -172,6 +172,13 @@ if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
 celery
 redis
 EOL
+
+    # Conditionally add Gemini dependency
+    if [ "$(echo "${AI_PROVIDER}" | tr '[:upper:]' '[:lower:]')" == "gemini" ]; then
+        cat >> requirements.txt << EOL
+google-generativeai
+EOL
+    fi
 fi
 
 # Create a Python virtual environment inside the output directory
