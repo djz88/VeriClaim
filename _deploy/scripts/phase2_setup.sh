@@ -122,9 +122,9 @@ class Evidence(models.Model):
         on_delete=models.CASCADE,
         related_name='evidence'
     )
-    url = models.URLField()
-    description = models.CharField(max_length=500, blank=True, help_text="What this link proves.")
-    is_primary = models.BooleanField(default=False, help_text="Is this the main source of evidence?")
+    url = models.URLField(blank=True, null=True, help_text="A URL to a source that supports the evidence.")
+    description = models.TextField(blank=True, help_text="A detailed explanation of the evidence, such as a quote, summary, or observation.")
+    is_primary_source = models.BooleanField(default=False, help_text="Is this the main source of evidence?")
     created_at = models.DateTimeField(auto_now_add=True)
 
 class VerificationLog(models.Model):
@@ -152,6 +152,9 @@ cp "$(dirname "$SCRIPT_DIR")/src/claims_apps.py" factchecking_tool/claims/apps.p
 echo "Creating context processor for notifications..."
 cp "$(dirname "$SCRIPT_DIR")/src/general_context_processors.py" factchecking_tool/users/context_processors.py
 
+# Copy the new admin forms
+cp "$(dirname "$SCRIPT_DIR")/src/claims_admin_forms.py" factchecking_tool/claims/admin_forms.py
+
 echo "Configuring Django admin..."
 cat > factchecking_tool/users/admin.py << EOL
 from django.contrib import admin
@@ -171,8 +174,11 @@ class CustomUserAdmin(UserAdmin):
 EOL
 
 cat > factchecking_tool/claims/admin.py << EOL
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.shortcuts import render
+from django.http import HttpResponseRedirect
 from .models import Claim, Evidence, VerificationLog
+from .admin_forms import VerificationNotesForm, ClaimAdminForm
 
 class EvidenceInline(admin.TabularInline):
     model = Evidence
@@ -180,10 +186,84 @@ class EvidenceInline(admin.TabularInline):
 
 @admin.register(Claim)
 class ClaimAdmin(admin.ModelAdmin):
+    form = ClaimAdminForm
     inlines = [EvidenceInline]
     list_display = ('title', 'status', 'author', 'created_at')
     list_filter = ('status', 'tags', 'created_at')
     search_fields = ('title', 'author__username')
+    actions = ['verify_claims', 'reject_claims']
+    
+    fieldsets = (
+        (None, {
+            'fields': ('title', 'description', 'author', 'tags')
+        }),
+        ('Status', {
+            'fields': ('status', 'change_reason'),
+        }),
+        ('Verification', {
+            'fields': ('verification_context', 'ai_confidence_score'),
+        }),
+    )
+
+    def save_model(self, request, obj, form, change):
+        previous_status = None
+        if not obj._state.adding:
+            try:
+                # Get the old object to compare status
+                old_obj = Claim.objects.get(pk=obj.pk)
+                previous_status = old_obj.status
+            except Claim.DoesNotExist:
+                pass  # Should not happen on an edit
+
+        super().save_model(request, obj, form, change)
+
+        # If status has changed, create a log entry
+        if previous_status and obj.status != previous_status:
+            notes = form.cleaned_data.get('change_reason', 'Status changed directly in admin.')
+            VerificationLog.objects.create(
+                claim=obj,
+                editor=request.user,
+                previous_status=previous_status,
+                new_status=obj.status,
+                notes=notes
+            )
+
+    def update_status(self, request, queryset, new_status):
+        # This view is displayed when the action is chosen
+        if 'apply' in request.POST:
+            # The user has submitted the form
+            form = VerificationNotesForm(request.POST)
+            if form.is_valid():
+                notes = form.cleaned_data['notes']
+                for claim in queryset:
+                    VerificationLog.objects.create(
+                        claim=claim,
+                        editor=request.user,
+                        previous_status=claim.status,
+                        new_status=new_status,
+                        notes=notes
+                    )
+                    claim.status = new_status
+                    claim.save()
+                
+                self.message_user(request, f"Successfully updated {queryset.count()} claims.", messages.SUCCESS)
+                return HttpResponseRedirect(request.get_full_path())
+        else:
+            form = VerificationNotesForm()
+
+        return render(request, 'admin/claim_status_intermediate.html', {
+            'claims': queryset,
+            'form': form,
+            'status_to_set': new_status.label,
+        })
+
+    @admin.action(description='Verify selected claims')
+    def verify_claims(self, request, queryset):
+        return self.update_status(request, queryset, Claim.VerificationStatus.VERIFIED)
+
+    @admin.action(description='Reject selected claims')
+    def reject_claims(self, request, queryset):
+        return self.update_status(request, queryset, Claim.VerificationStatus.REJECTED)
 
 @admin.register(Evidence)
 class EvidenceAdmin(admin.ModelAdmin):
@@ -192,7 +272,50 @@ class EvidenceAdmin(admin.ModelAdmin):
 
 @admin.register(VerificationLog)
 class VerificationLogAdmin(admin.ModelAdmin):
-    list_display = ('claim', 'editor', 'timestamp')
+    list_display = ('claim', 'editor', 'new_status', 'timestamp')
+    list_filter = ('editor', 'new_status', 'timestamp')
+    search_fields = ('claim__title', 'editor__username', 'notes')
+EOL
+
+# Create the template for the intermediate admin action page
+mkdir -p factchecking_tool/templates/admin
+
+cat > factchecking_tool/templates/admin/claim_status_intermediate.html << EOL
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<form method="post">
+    {% csrf_token %}
+    <p>You have selected the following claims to be updated to '{{ status_to_set }}'. Please provide a reason for this change below:</p>
+    
+    <ul>
+        {% for claim in claims %}
+        <li>{{ claim.title }}</li>
+        {% endfor %}
+    </ul>
+
+    <fieldset class="module aligned">
+        <div class="form-row">
+            {{ form.notes.label_tag }}
+            {{ form.notes }}
+            {% if form.notes.errors %}
+                <div class="errors">{{ form.notes.errors }}</div>
+            {% endif %}
+            <p class="help">{{ form.notes.help_text }}</p>
+        </div>
+    </fieldset>
+
+    <div>
+        {% for claim in claims %}
+            <input type="hidden" name="{{ action_checkbox_name }}" value="{{ claim.pk }}">
+        {% endfor %}
+        <input type="hidden" name="action" value="{{ request.POST.action }}">
+        <input type="hidden" name="apply" value="true">
+        <input type="submit" value="Confirm Status Change">
+    </div>
+</form>
+{% endblock %}
 EOL
 
 # 3. Create and Apply Migrations

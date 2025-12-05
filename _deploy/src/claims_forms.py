@@ -16,11 +16,11 @@ class ClaimForm(forms.ModelForm):
 EvidenceFormSet = inlineformset_factory(
     Claim,
     Evidence,
-    fields=('url', 'description', 'is_primary'),
+    fields=('url', 'description', 'is_primary_source'),
     extra=1,
     can_delete=True,
     widgets={
-        'url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}),
-        'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Briefly describe the evidence'}),
+        'url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com (Optional)'}),
+        'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Provide a quote, summary, or observation...'}),
     }
 )

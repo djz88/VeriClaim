@@ -5,8 +5,14 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db import transaction
 from django.db.models import Q
 
-from .models import Claim, VerificationLog
+from .models import Claim, VerificationLog, Evidence
 from .forms import ClaimForm, EvidenceFormSet
+
+# --- DRF Imports and API Views ---
+from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from .serializers import ClaimSerializer, VerificationActionSerializer, EvidenceSerializer
 
 
 class SearchView(ListView):
@@ -127,3 +133,50 @@ class UpdateClaimStatusView(LoginRequiredMixin, UserPassesTestMixin, View):
 class ClaimDetailView(DetailView):
     model = Claim
     template_name = 'claims/claim_detail.html'
+
+class IsEditorOrReadOnly(permissions.BasePermission):
+    """ Custom permission: only editors can change status via API """
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        # is_verified_editor is the field on the User model
+        return request.user.is_verified_editor or request.user.has_perm('claims.can_verify_claim')
+
+class ClaimViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint for claims.
+    """
+    queryset = Claim.objects.all().order_by('-created_at')
+    serializer_class = ClaimSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsEditorOrReadOnly])
+    def verify(self, request, pk=None):
+        claim = self.get_object()
+        serializer = VerificationActionSerializer(data=request.data)
+        if serializer.is_valid():
+            new_status = serializer.validated_data['status']
+            notes = serializer.validated_data['notes']
+            
+            VerificationLog.objects.create(
+                claim=claim,
+                editor=request.user,
+                previous_status=claim.status,
+                new_status=new_status,
+                notes=f"API Verification: {notes}"
+            )
+            
+            claim.status = new_status
+            claim.save()
+            return Response({'status': 'status updated'})
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class EvidenceViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint for evidence.
+    """
+    queryset = Evidence.objects.all()
+    serializer_class = EvidenceSerializer

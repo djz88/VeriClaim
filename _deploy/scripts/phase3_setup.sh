@@ -20,12 +20,12 @@ from users.models import User
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'username', 'is_editor']
+        fields = ['id', 'username', 'is_verified_editor']
 
 class EvidenceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Evidence
-        fields = ['id', 'url', 'description', 'is_primary_source']
+        fields = ['id', 'claim', 'url', 'description', 'is_primary_source']
 
 class ClaimSerializer(serializers.ModelSerializer):
     author = UserSerializer(read_only=True)
@@ -68,14 +68,14 @@ EOL
 
 # 4. Set Up API URL Routing
 echo "Setting up API URL routing..."
-cat > factchecking_tool/claims/urls.py << EOL
+cat > factchecking_tool/claims/api_urls.py << EOL
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import ClaimViewSet, EvidenceViewSet
 
 router = DefaultRouter()
-router.register(r'claims', ClaimViewSet)
-router.register(r'evidence', EvidenceViewSet)
+router.register(r'claims', ClaimViewSet, basename='claim')
+router.register(r'evidence', EvidenceViewSet, basename='evidence')
 
 urlpatterns = [
     path('', include(router.urls)),

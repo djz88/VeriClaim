@@ -43,6 +43,7 @@ factchecking_tool/
 │   ├── migrations/
 │   ├── models.py               # Claim, Evidence, Tag models
 │   ├── forms.py                # Claim creation formsets
+│   ├── admin_forms.py          # Custom forms for the admin interface
 │   ├── views.py                # View logic for claims
 │   ├── urls.py                 # URLs for claims app
 │   ├── signals.py              # Post-save signals for notifications
@@ -82,6 +83,6 @@ To meet your requirement for a multi-node frontend and backend:
 ## 5. Suggestions
 
 - **Asynchronous Verification**: If an external verification agent is slow, use a task queue like Celery or Django-RQ to offload the verification task to a background worker.
-- **Audit Logging**: The `VerificationLog` model is crucial. Always track who changed a claim's status and why.
+- **Audit Logging**: The `VerificationLog` model is crucial. Always track who changed a claim's status and why. This is now enforced for all status changes within the Django admin interface.
 - **API Throttling**: The integration API should implement throttling (rate limiting) to prevent external agents from overwhelming the system.
 

@@ -1,159 +1,52 @@
-/* Custom Styles for VeriClaim */
+:root {
+  --vc-bg: #ffffff;
+  --vc-surface: #f3f4f6;
+  --vc-accent: #16a34a;      /* green for check / highlight */
+  --vc-accent-soft: #22c55e;
+  --vc-text: #111827;        /* near black */
+  --vc-text-muted: #6b7280;
+  --vc-border-subtle: #e5e7eb;
 
-/* General Body and Typography */
+  --vc-font-sans: system-ui, -apple-system, BlinkMacSystemFont,
+                  "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue",
+                  Arial, sans-serif;
+}
+
 body {
-    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    background-color: #f8f9fa; /* Light grey background */
-    color: #343a40; /* Dark grey text */
+  margin: 0;
+  padding: 0;
+  background-color: var(--vc-bg);
+  color: var(--vc-text);
+  font-family: var(--vc-font-sans);
 }
 
-h1, h2, h3, h4, h5, h6 {
-    color: #0056b3; /* A shade of blue for headings */
-    margin-bottom: 1rem;
+/* Brand logo */
+.vc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
-/* Navbar Enhancements */
-.navbar {
-    background-color: #ffffff !important; /* White background for navbar */
-    border-bottom: 1px solid #e2e6ea;
-    box-shadow: 0 2px 4px rgba(0,0,0,.05);
+.vc-logo-icon {
+  width: 32px;
+  height: 32px;
+  display: block;
 }
 
-.navbar-brand {
-    font-weight: 700;
-    color: #0056b3 !important;
+.vc-brand-text {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
-.nav-link {
-    color: #0056b3 !important;
-    margin-right: 15px;
+.vc-brand-text-veri {
+  color: var(--vc-accent);
 }
 
-.nav-link:hover {
-    color: #007bff !important;
+.vc-brand-text-claim {
+  color: var(--vc-text);
 }
 
-/* Container and Layout */
-.container {
-    max-width: 1200px; /* Max width for content */
+.vc-brand:hover .vc-brand-text-veri {
+  color: var(--vc-accent-soft);
 }
-
-main.container {
-    padding-top: 20px;
-    padding-bottom: 40px;
-}
-
-/* Buttons */
-.btn-primary {
-    background-color: #0056b3;
-    border-color: #0056b3;
-    transition: all 0.3s ease;
-}
-
-.btn-primary:hover {
-    background-color: #004085;
-    border-color: #003768;
-}
-
-.btn-outline-success {
-    color: #28a745;
-    border-color: #28a745;
-}
-
-.btn-outline-success:hover {
-    background-color: #28a745;
-    color: #fff;
-}
-
-/* Cards/List Group Items */
-.list-group-item {
-    border-radius: .25rem !important;
-    margin-bottom: 10px;
-    border: 1px solid #dee2e6;
-    transition: all 0.2s ease-in-out;
-}
-
-.list-group-item:hover {
-    background-color: #e9ecef;
-    border-color: #c6d8e8;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,.07);
-}
-
-.list-group-item.active {
-    background-color: #0056b3 !important;
-    border-color: #0056b3 !important;
-    color: white !important;
-}
-
-/* Form Styling */
-form p {
-    margin-bottom: 1rem;
-}
-
-form label {
-    font-weight: 600;
-    margin-bottom: .5rem;
-    display: block;
-    color: #495057;
-}
-
-form input[type="text"],
-form input[type="email"],
-form input[type="password"],
-form textarea,
-form select {
-    display: block;
-    width: 100%;
-    padding: .375rem .75rem;
-    font-size: 1rem;
-    line-height: 1.5;
-    color: #495057;
-    background-color: #fff;
-    background-clip: padding-box;
-    border: 1px solid #ced4da;
-    border-radius: .25rem;
-    transition: border-color .15s ease-in-out,box-shadow .15s ease-in-out;
-}
-
-form input[type="text"]:focus,
-form input[type="email"]:focus,
-form input[type="password"]:focus,
-form textarea:focus,
-form select:focus {
-    border-color: #80bdff;
-    outline: 0;
-    box-shadow: 0 0 0 .2rem rgba(0,123,255,.25);
-}
-
-/* Specific elements that might need additional styling */
-.badge {
-    padding: .4em .6em;
-    font-size: 75%;
-    font-weight: 700;
-    line-height: 1;
-    text-align: center;
-    white-space: nowrap;
-    vertical-align: baseline;
-    border-radius: .25rem;
-}
-
-/* Custom styles for the tag list in the sidebar */
-.list-group-item[style*="border-left:"] {
-    padding-left: 1rem; /* Adjust padding for border */
-}
-
-/* Profile image placeholder */
-.bg-secondary.rounded-circle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 1.5rem;
-    background-color: #6c757d !important;
-}
-
-/* Claim status badges */
-.badge.bg-success { background-color: #28a745 !important; }
-.badge.bg-danger { background-color: #dc3545 !important; }
-.badge.bg-secondary { background-color: #6c757d !important; }

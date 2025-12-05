@@ -1,8 +1,14 @@
 from django.test import TestCase
 from django.urls import reverse
-from .models import Claim, Evidence, Tag
+from .models import Claim, Evidence, Tag, VerificationLog
 from users.models import User, Notification
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.admin.sites import AdminSite
+from .admin import ClaimAdmin
+from django.contrib.auth.models import Permission
+from rest_framework.test import APITestCase
+from rest_framework import status
+
 
 class ClaimModelTest(TestCase):
     def setUp(self):
@@ -103,3 +109,107 @@ class NotificationSignalTest(TestCase):
         ).exists()
         
         self.assertTrue(notification_exists)
+
+
+class AdminAndPermissionsTest(TestCase):
+    def setUp(self):
+        self.site = AdminSite()
+        self.user = User.objects.create_user(username='testuser', password='password123')
+        self.editor = User.objects.create_user(username='editor', password='password123', is_staff=True, is_verified_editor=True)
+        change_perm = Permission.objects.get(codename='change_claim')
+        self.editor.user_permissions.add(change_perm)
+        self.claim = Claim.objects.create(author=self.user, title='Admin Test Claim', status=Claim.VerificationStatus.UNVERIFIED)
+
+    def test_claim_status_change_in_admin_creates_log(self):
+        self.client.login(username='editor', password='password123')
+        
+        form_data = {
+            'title': 'Admin Test Claim',
+            'description': 'Desc',
+            'verification_context': 'Context',
+            'author': self.user.id,
+            'status': Claim.VerificationStatus.VERIFIED,
+            'change_reason': 'Verified by editor in admin.',
+        }
+
+        # Use the admin change view
+        response = self.client.post(reverse('admin:claims_claim_change', args=[self.claim.id]), data=form_data)
+        self.assertEqual(response.status_code, 302) # Redirect on success
+
+        self.claim.refresh_from_db()
+        self.assertEqual(self.claim.status, Claim.VerificationStatus.VERIFIED)
+        
+        log_exists = VerificationLog.objects.filter(
+            claim=self.claim,
+            new_status=Claim.VerificationStatus.VERIFIED,
+            notes='Verified by editor in admin.'
+        ).exists()
+        self.assertTrue(log_exists, "VerificationLog should be created when status is changed in admin")
+
+    def test_non_editor_cannot_update_status(self):
+        self.client.login(username='testuser', password='password123')
+        response = self.client.post(reverse('claims:update_status', kwargs={'pk': self.claim.pk}), {'status': 'VE'})
+        self.assertEqual(response.status_code, 403, "Regular users should get 403 Forbidden")
+
+    def test_author_cannot_edit_published_claim(self):
+        self.client.login(username='testuser', password='password123')
+        self.claim.status = Claim.VerificationStatus.UNVERIFIED # No longer a draft
+        self.claim.save()
+        
+        response = self.client.get(reverse('claims:claim_edit', kwargs={'pk': self.claim.pk}))
+        self.assertEqual(response.status_code, 403, "Authors should not be able to edit non-draft claims")
+
+class ApiTest(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='testuser', password='password123')
+        self.editor = User.objects.create_user(username='editor', password='password123', is_verified_editor=True)
+        self.claim = Claim.objects.create(author=self.user, title='API Test Claim', status=Claim.VerificationStatus.UNVERIFIED)
+
+    def test_claim_list_api(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(reverse('claim-list'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1) # Should return the single claim created in setUp
+
+    def test_claim_verify_api(self):
+        self.client.force_authenticate(user=self.editor)
+        url = reverse('claim-verify', kwargs={'pk': self.claim.pk})
+        data = {'status': 'VE', 'notes': 'Verified via API'}
+        
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        
+        self.claim.refresh_from_db()
+        self.assertEqual(self.claim.status, Claim.VerificationStatus.VERIFIED)
+        
+        log_exists = VerificationLog.objects.filter(claim=self.claim, notes='API Verification: Verified via API').exists()
+        self.assertTrue(log_exists)
+
+    def test_claim_creation_api(self):
+        self.client.force_authenticate(user=self.user)
+        url = reverse('claim-list')
+        data = {'title': 'New API Claim', 'description': 'desc'}
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Claim.objects.filter(title='New API Claim').exists())
+
+    def test_evidence_api(self):
+        self.client.force_authenticate(user=self.user)
+        
+        # Test listing evidence
+        list_url = reverse('evidence-list')
+        response = self.client.get(list_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Test creating evidence
+        create_data = {
+            'claim': self.claim.pk,
+            'url': 'http://evidence.com/source',
+            'description': 'A new piece of evidence.',
+            'is_primary_source': True
+        }
+        response = self.client.post(list_url, create_data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Evidence.objects.filter(url='http://evidence.com/source').exists())
+        self.assertEqual(self.claim.evidence.count(), 1)
+

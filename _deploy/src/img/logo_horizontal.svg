@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="260" height="64"
+     viewBox="0 0 260 64"
+     role="img"
+     aria-labelledby="vericlaimTitle">
+  <title id="vericlaimTitle">VeriClaim</title>
+
+  <!-- Ikona – mluvící bublina s checkmarkem -->
+  <g>
+    <!-- Mluvící bublina -->
+    <rect x="10" y="12" width="44" height="30" rx="10" ry="10"
+          fill="#f9fafb"
+          stroke="#0f172a"
+          stroke-width="2" />
+
+    <!-- Ocásek bubliny -->
+    <polygon points="26,42 22,50 30,42"
+             fill="#f9fafb"
+             stroke="#0f172a"
+             stroke-width="2"
+             stroke-linejoin="round" />
+
+    <!-- Checkmark (ověřeno) -->
+    <path d="M20 28 L28 36 L44 20"
+          fill="none"
+          stroke="#16a34a"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round" />
+  </g>
+
+  <!-- Text VeriClaim vpravo od ikony -->
+  <g transform="translate(80, 19)">
+    <!-- „Veri“ – zvýrazněno zeleně -->
+    <text x="0" y="24"
+          font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+          font-size="24"
+          font-weight="600"
+          fill="#16a34a">
+      Veri
+    </text>
+
+    <!-- „Claim“ – tmavý text, navázaný na „Veri“ -->
+    <text x="58" y="24"
+          font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+          font-size="24"
+          font-weight="600"
+          fill="#111827">
+      Claim
+    </text>
+  </g>
+</svg>

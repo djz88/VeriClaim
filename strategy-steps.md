@@ -1,82 +1,66 @@
-# Project Strategy: Django Claim Verification System
+# VeriClaim - Architectural and Implementation Guide
 
-This document breaks down the development of the Django Claim Verification System into actionable steps. These steps are now largely automated by the generator scripts in the `_deploy/` directory.
+This document is a comprehensive guideline for the VeriClaim application. It details the intended architecture and functionality for each component and notes its current implementation status and relevant scripts within the `_deploy/` generator.
 
-## Phase 1: Preparation & Core Project Setup (Handled by `_deploy/scripts/setup.sh` and `phase1_setup.sh`)
+---
 
-1.  **Initial Setup**:
-    *   The `setup.sh` script initializes a Python virtual environment, installs dependencies from `requirements.txt`, and creates the initial Django project structure.
+### **1. Core Backend: Models and Logic**
 
-2.  **Project Layout**:
-    *   `phase1_setup.sh` renames the default project directory to `config/` for clarity and updates all necessary project references.
+This section describes the core database schema and business logic.
 
-3.  **Environment Configuration**:
-    *   `phase1_setup.sh` generates a `.env` file for local development secrets (like `SECRET_KEY`) and `create_settings.py` reads from it using `python-decouple`.
+#### **1.1. Database Models**
+-   **Description**: The application requires a set of relational models to store user data, claims, evidence, and other related entities. The primary models are:
+    -   `User`: Extends the base Django `AbstractUser` to include fields like `bio`, `avatar`, `reputation_score`, and `is_verified_editor`.
+    -   `Notification`: Stores alerts for users, triggered by events like a claim's status changing. Uses a generic foreign key to point to a variety of objects.
+    -   `Tag`: Allows claims to be categorized for better filtering and discovery. Includes a `color_hex` field for UI styling.
+    -   `Claim`**: The central model, containing the title, description, status, and author of a claim.
+    -   `Evidence`**: A supporting model allowing multiple evidence URLs to be linked to a single claim.
+    -   `VerificationLog`**: An audit trail that records every status change for a claim, including the editor responsible and their notes.
+-   **Relevant Script(s)**: `_deploy/scripts/phase2_setup.sh`
+-   **Status**: <span style="color:green">**Implemented.**</span> The models are correctly defined and created in the specified script.
 
-## Phase 2: Backend Development - Core Models & Auth (Handled by `_deploy/scripts/phase2_setup.sh`)
+#### **1.2. Notification Signals**
+-   **Description**: To automate notifications, Django signals should be used. Specifically, a `post_save` signal on the `Claim` model will check if the `status` field has changed to `Verified` or `Rejected`. If it has, a new `Notification` object is created for the claim's author.
+-   **Relevant Script(s)**: `_deploy/scripts/phase2_setup.sh`
+-   **Status**: <span style="color:green">**Implemented.**</span> This logic is located in `_deploy/src/claims_signals.py` and wired up via `_deploy/src/claims_apps.py`, both of which are copied into the project during this phase.
 
-1.  **Create Core Apps**:
-    *   The `setup.sh` script creates the `users`, `claims`, and `integrations` apps.
+#### **1.3. User Groups & Permissions**
+-   **Description**: The system requires two primary user groups to manage access control:
+    -   **`Contributors`**: The default group for authenticated users who can submit claims.
+    -   **`Editors`**: A group with special permissions, specifically the `can_verify_claim` permission, allowing them to change the status of any claim.
+-   **Relevant Script(s)**: `_deploy/scripts/phase3_setup.sh`
+-   **Status**: <span style="color:green">**Implemented.**</span> These groups and permissions are created and assigned in the specified script.
 
-2.  **Define Core Database Models**:
-    *   **`users` app**: The `phase2_setup.sh` script defines:
-        *   A custom `User` model inheriting from `AbstractUser`, expanded with fields for `bio`, `avatar`, and `reputation_score`.
-        *   A `Notification` model to store alerts for users, with fields for `recipient`, `verb`, and a `GenericForeignKey` to the target object.
-    *   **`claims` app**: The script also defines:
-        *   `Tag`: For categorizing claims.
-        *   `Claim`: The core model, including `title`, `description`, `verification_context`, `status`, and relationships to `User` and `Tag`.
-        *   `Evidence`: For storing source URLs with a foreign key to a `Claim`.
-        *   `VerificationLog`: To audit status changes.
+---
 
-3.  **Implement Notification Signals**:
-    *   The `phase2_setup.sh` script creates:
-        *   `claims/signals.py`: Contains a `pre_save` and `post_save` receiver on the `Claim` model to automatically create `Notification` objects when a claim's status changes to 'Verified' or 'Rejected'.
-        *   `claims/apps.py`: A `ClaimsConfig` to ensure the signals are registered on application startup.
-    *   `_deploy/src/create_settings.py` is configured to use `claims.apps.ClaimsConfig` in `INSTALLED_APPS`.
+### **2. REST API for AI Agents**
 
-4.  **Create and Apply Migrations**:
-    *   `phase2_setup.sh` runs `makemigrations` for all apps and then `migrate` to apply the schema to the database.
+-   **Description**: A REST API is required to allow external services (like AI agents) to interact with the application. This should be built using Django Rest Framework and include a `ClaimViewSet` for programmatic access to claims. A key feature is a custom `/verify` action on the ViewSet, allowing a trusted agent to change a claim's status and provide verification notes.
+-   **Relevant Script(s)**: `_deploy/scripts/phase3_setup.sh` and `_deploy/scripts/phase4_setup.sh`.
+-   **Status**: <span style="color:green">**Implemented.**</span>
+    -   The required serializers are defined in `phase3_setup.sh`.
+    -   The API URL configuration, created in `phase3_setup.sh` and included in `config/urls.py` by `phase4_setup.sh`, is correctly functioning. The previous conflict where frontend URL configuration was overwriting API routing has been resolved.
+    -   Unit tests have been added in `_deploy/src/claims_tests.py` to cover API functionality, including listing, creating, and verifying claims, confirming the API is operational.
 
-5.  **Set Up Admin Interface**:
-    *   The script registers all core models with the Django admin.
+---
 
-## Phase 3: Backend Development - API and Business Logic (Handled by `_deploy/scripts/phase3_setup.sh`)
+### **3. Frontend Architecture (UI/UX)**
 
-1.  **Install & Configure DRF**:
-    *   `djangorestframework` and `djangorestframework-simplejwt` are installed.
-    *   `rest_framework` is added to `INSTALLED_APPS` and configured in the settings.
+-   **Description**: The user interface should be modern, responsive, and utility-first, using **Tailwind CSS**. It should feature custom branding with the provided SVG logos.
+-   **Relevant Script(s)**: `_deploy/scripts/phase4_setup.sh`
+-   **Status**: <span style="color:green">**Implemented.**</span>
+    -   The `base.html` template has been switched to Tailwind, all core templates have been rewritten with Tailwind classes, and branding/styling from `files/css/` has been integrated.
 
-2.  **Implement Serializers & API Views**:
-    *   The `phase3_setup.sh` script creates serializers and `ModelViewSet` classes for the core models to expose them via a REST API.
+---
 
-3.  **Implement Security & Permissions**:
-    *   Default authentication is set to `SessionAuthentication` and `JWTAuthentication`.
-    *   API throttling is configured.
+### **4. Asynchronous AI "Sidecar" Integration**
 
-## Phase 4: Frontend Development (Handled by `_deploy/scripts/phase4_setup.sh`)
-
-1.  **Implement Notification Context Processor**:
-    *   `phase2_setup.sh` creates `users/context_processors.py` with a function to provide the `unread_notifications_count` to all templates.
-    *   This is added to the `TEMPLATES` setting in `_deploy/src/create_settings.py`.
-
-2.  **Implement Claim Creation Form**:
-    *   `phase4_setup.sh` creates `claims/forms.py`, which defines a `ClaimForm` and an `EvidenceFormSet` using `inlineformset_factory`. This allows submitting a claim and multiple evidence links at once.
-
-3.  **Create Frontend Views and Templates**:
-    *   The script creates `claims/views.py` with a `ClaimCreateView` and `ClaimDetailView` to handle the formset and display claims.
-    *   It generates a `base.html` global template and app-specific templates (`claim_form.html`, `claim_detail.html`) in `claims/templates/claims/`.
-
-4.  **Implement URL Routing**:
-    *   `phase4_setup.sh` creates `claims/urls.py` and includes it in the main `config/urls.py`, wiring up the frontend views.
-
-5.  **Generate Unit Tests**:
-    *   `phase4_setup.sh` copies unit test files (e.g., `claims/tests.py`) from `_deploy/src/`. These tests are maintained to accurately reflect the application's intended logic, such as the `DRAFT` to `UNVERIFIED` workflow for claim statuses.
-
-## Phase 5: Scalability & Deployment Preparation (Handled by `_deploy/scripts/phase5_setup.sh`)
-
-1.  **Configure for Production**:
-    *   The generator scripts can be run in "Docker" mode, which adds `gunicorn`, `psycopg2-binary`, `django-redis`, and `whitenoise` to the project.
-    *   The settings are updated to use Redis for caching and sessions, and WhiteNoise for static files.
-
-2.  **Containerize the Application**:
-    *   `phase5_setup.sh` generates a `Dockerfile` and `docker-compose.yml` for a full production-like environment with PostgreSQL, Redis, and Nginx.
+-   **Description**: This is the most critical and complex feature. To prevent the main web application from blocking on long-running AI tasks, a "sidecar" architecture is specified. This involves:
+    1.  **Celery & Redis**: To manage a background task queue.
+    2.  **Dockerized Services**: A `docker-compose.yml` file defining services for the web app, a Celery worker, Redis, and an `ollama_sidecar`.
+    3.  **Ollama Sidecar**: A dedicated container running a local LLM service (like Ollama) that exposes an API on the internal Docker network.
+    4.  **Asynchronous Workflow**: When a verification is requested, a task is sent to Celery. The Celery worker then makes an HTTP call to the Ollama sidecar to perform the actual verification, receives the result, and updates the database.
+-   **Relevant Script(s)**: To be implemented, likely by expanding `_deploy/scripts/phase5_setup.sh` or by creating a new `_deploy/scripts/phase6_setup.sh`.
+-   **Status**: <span style="color:red">**Not Implemented.**</span>
+    -   **Issue**: This entire architecture is missing. The `integrations` app is empty, and the `docker-compose.yml` file in `phase5_setup.sh` does not define the `celery_worker` or `ollama_sidecar` services.
+    -   **Action Needed**: This requires a major implementation effort.
