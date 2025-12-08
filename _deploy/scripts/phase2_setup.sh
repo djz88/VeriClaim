@@ -4,19 +4,22 @@
 
 set -e
 
+# This script is sourced by setup.sh, so it inherits PROJECT_DIR and APP_DIR.
+# The current working directory is PROJECT_DIR.
+
 echo "--- Starting Phase 2 Setup ---"
 
 # Activate the virtual environment
 echo "Activating virtual environment..."
-source factchecking_tool/venv/bin/activate
+source "$APP_DIR/venv/bin/activate"
 
 # Ensure app directories exist before writing to them
-mkdir -p factchecking_tool/users
-mkdir -p factchecking_tool/claims
+mkdir -p "$APP_DIR/users"
+mkdir -p "$APP_DIR/claims"
 
 # 1. Define Models
 echo "Defining database models..."
-cat > factchecking_tool/users/models.py << EOL
+cat > "$APP_DIR/users/models.py" << EOL
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
@@ -62,7 +65,7 @@ class Notification(models.Model):
         return f"Notification for {self.recipient.username}: {self.verb}"
 EOL
 
-cat > factchecking_tool/claims/models.py << EOL
+cat > "$APP_DIR/claims/models.py" << EOL
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -144,28 +147,35 @@ class VerificationLog(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
 EOL
 
-cp "$(dirname "$SCRIPT_DIR")/src/claims_signals.py" factchecking_tool/claims/signals.py
-
-cp "$(dirname "$SCRIPT_DIR")/src/claims_apps.py" factchecking_tool/claims/apps.py
+cp "$(dirname "$SCRIPT_DIR")/src/claims_signals.py" "$APP_DIR/claims/signals.py"
+cp "$(dirname "$SCRIPT_DIR")/src/claims_apps.py" "$APP_DIR/claims/apps.py"
 
 # Conditionally copy tasks file for AI integration
-if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
+if [ "${USE_AI_AGENTS,,}" = "true" ]; then
     echo "AI integration enabled: copying Celery tasks..."
-    cp "$(dirname "$SCRIPT_DIR")/src/claims_tasks.py" factchecking_tool/claims/tasks.py
+    cp "$(dirname "$SCRIPT_DIR")/src/claims_tasks.py" "$APP_DIR/claims/tasks.py"
 else
     echo "AI integration disabled: creating empty tasks file."
-    touch factchecking_tool/claims/tasks.py
+    touch "$APP_DIR/claims/tasks.py"
 fi
+
+# Create management command for CLI claim checking
+echo "Creating management command for CLI claim checking..."
+mkdir -p "$APP_DIR/claims/management/commands"
+cp "$(dirname "$SCRIPT_DIR")/src/check_claim_command.py" "$APP_DIR/claims/management/commands/check_claim.py"
+touch "$APP_DIR/claims/management/__init__.py"
+touch "$APP_DIR/claims/management/commands/__init__.py"
+
 
 # 2. Set Up Admin Interface
 echo "Creating context processor for notifications..."
-cp "$(dirname "$SCRIPT_DIR")/src/general_context_processors.py" factchecking_tool/users/context_processors.py
+cp "$(dirname "$SCRIPT_DIR")/src/general_context_processors.py" "$APP_DIR/users/context_processors.py"
 
 # Copy the new admin forms
-cp "$(dirname "$SCRIPT_DIR")/src/claims_admin_forms.py" factchecking_tool/claims/admin_forms.py
+cp "$(dirname "$SCRIPT_DIR")/src/claims_admin_forms.py" "$APP_DIR/claims/admin_forms.py"
 
 echo "Configuring Django admin..."
-cat > factchecking_tool/users/admin.py << EOL
+cat > "$APP_DIR/users/admin.py" << EOL
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import User
@@ -183,9 +193,9 @@ class CustomUserAdmin(UserAdmin):
 EOL
 
 # Check if AI agent is enabled
-if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
+if [ "${USE_AI_AGENTS,,}" = "true" ]; then
   # AI features enabled in Admin
-  cat > factchecking_tool/claims/admin.py << EOL
+  cat > "$APP_DIR/claims/admin.py" << EOL
 from django.contrib import admin, messages
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
@@ -300,7 +310,7 @@ class VerificationLogAdmin(admin.ModelAdmin):
 EOL
 else
   # Original Admin without AI features
-  cat > factchecking_tool/claims/admin.py << EOL
+  cat > "$APP_DIR/claims/admin.py" << EOL
 from django.contrib import admin, messages
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
@@ -406,9 +416,9 @@ EOL
 fi
 
 # Create the template for the intermediate admin action page
-mkdir -p factchecking_tool/templates/admin
+mkdir -p "$APP_DIR/templates/admin"
 
-cat > factchecking_tool/templates/admin/claim_status_intermediate.html << EOL
+cat > "$APP_DIR/templates/admin/claim_status_intermediate.html" << EOL
 {% extends "admin/base_site.html" %}
 {% load i18n %}
 
@@ -449,7 +459,7 @@ EOL
 # 3. Create and Apply Migrations
 echo "Creating and applying database migrations..."
 (
-    cd factchecking_tool
+    cd "$APP_DIR"
     python manage.py makemigrations users claims integrations --noinput --verbosity 3
     if [ $? -ne 0 ]; then
         echo "Error: makemigrations failed."
@@ -483,7 +493,7 @@ except ObjectDoesNotExist:
 "
 
 (
-    cd factchecking_tool
+    cd "$APP_DIR"
     if python manage.py shell -c "$USER_EXISTS_SCRIPT"; then
         echo "Superuser 'admin' already exists."
     else

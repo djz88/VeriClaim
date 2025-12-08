@@ -66,4 +66,5 @@ This section describes the core database schema and business logic.
     -   **Pluggable Provider Model**: The system correctly switches between `ollama` and `gemini` providers based on the `AI_PROVIDER` environment variable.
     -   **Celery Task**: A Celery task `verify_claim_with_ai` has been implemented to handle the asynchronous verification for all supported providers.
     -   **UI Trigger**: A conditional "Verify with AI" button and a `TriggerAIVerificationView` have been added to the claim detail page.
+    -   **CLI Interface**: A management command, `check_claim`, has been added for manual verification from the command line.
     -   **Docker Orchestration**: `docker-compose.yml` has been updated to conditionally include `redis`, `celery_worker`, and the `ollama_sidecar` services based on configuration.

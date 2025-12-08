@@ -2,9 +2,6 @@ from celery import shared_task
 from django.conf import settings
 from claims.models import Claim, VerificationLog
 from users.models import User
-import requests
-import json
-import google.generativeai as genai
 
 @shared_task
 def verify_claim_with_ai(claim_id):
@@ -30,19 +27,11 @@ def verify_claim_with_ai(claim_id):
 
     try:
         if settings.AI_PROVIDER == 'gemini':
-            genai.configure(api_key=settings.GEMINI_API_KEY)
-            model = genai.GenerativeModel(settings.GEMINI_MODEL_NAME)
-            response = model.generate_content(prompt)
-            # The Gemini API returns a response object, and the text is in the 'text' attribute.
-            # We assume the model is instructed to return a JSON string.
-            # Clean the response to ensure it's valid JSON
-            cleaned_response_text = response.text.strip().replace('`', '')
-            if cleaned_response_text.startswith('json'):
-                cleaned_response_text = cleaned_response_text[4:]
-            
-            ai_response = json.loads(cleaned_response_text)
-
+            from . import gemini_service
+            ai_response = gemini_service.get_gemini_verification(prompt)
         else:  # Default to ollama
+            import requests # Moved import here
+            import json # Moved import here
             headers = {'Content-Type': 'application/json'}
             data = {
                 "model": settings.OLLAMA_MODEL_NAME,

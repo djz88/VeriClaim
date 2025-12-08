@@ -3,72 +3,74 @@
 
 set -e
 
+# This script is sourced by setup.sh, so it inherits PROJECT_DIR and APP_DIR.
+# The current working directory is PROJECT_DIR.
+
 echo "--- Starting Phase 4 Setup ---"
 
 # Activate the virtual environment
 echo "Activating virtual environment..."
-source factchecking_tool/venv/bin/activate
+source "$APP_DIR/venv/bin/activate"
 
 # Create frontend forms and views
 echo "Creating forms and views for claims app..."
-cp "$(dirname "$SCRIPT_DIR")/src/claims_forms.py" factchecking_tool/claims/forms.py
-
-cp "$(dirname "$SCRIPT_DIR")/src/claims_views.py" factchecking_tool/claims/views.py
+cp "$(dirname "$SCRIPT_DIR")/src/claims_forms.py" "$APP_DIR/claims/forms.py"
+cp "$(dirname "$SCRIPT_DIR")/src/claims_views.py" "$APP_DIR/claims/views.py"
 
 echo "Creating views and urls for users app..."
-cp "$(dirname "$SCRIPT_DIR")/src/users_views.py" factchecking_tool/users/views.py
-cp "$(dirname "$SCRIPT_DIR")/src/users_urls.py" factchecking_tool/users/urls.py
+cp "$(dirname "$SCRIPT_DIR")/src/users_views.py" "$APP_DIR/users/views.py"
+cp "$(dirname "$SCRIPT_DIR")/src/users_urls.py" "$APP_DIR/users/urls.py"
 
 echo "Creating test files..."
-cp "$(dirname "$SCRIPT_DIR")/src/users_tests.py" factchecking_tool/users/tests.py
-cp "$(dirname "$SCRIPT_DIR")/src/claims_tests.py" factchecking_tool/claims/tests.py
+cp "$(dirname "$SCRIPT_DIR")/src/users_tests.py" "$APP_DIR/users/tests.py"
+cp "$(dirname "$SCRIPT_DIR")/src/claims_tests.py" "$APP_DIR/claims/tests.py"
 
 # Create templates
 echo "Creating templates for claims app..."
-mkdir -p factchecking_tool/claims/templates/claims
-mkdir -p factchecking_tool/users/templates/users
+mkdir -p "$APP_DIR/claims/templates/claims"
+mkdir -p "$APP_DIR/users/templates/users"
 
 # user_profile.html
-cat > factchecking_tool/users/templates/users/user_profile.html << EOL
+cat > "$APP_DIR/users/templates/users/user_profile.html" << EOL
 {% extends "base.html" %}
 
 {% block content %}
-<div class="bg-white shadow overflow-hidden sm:rounded-lg">
+<div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
     <div class="px-4 py-5 sm:px-6">
         <div class="flex items-center space-x-4">
             {% if profile.avatar %}
                 <img class="h-16 w-16 rounded-full" src="{{ profile.avatar.url }}" alt="{{ profile.username }}'s avatar">
             {% else %}
-                <span class="inline-block h-16 w-16 rounded-full overflow-hidden bg-gray-100">
-                    <svg class="h-full w-full text-gray-300" fill="currentColor" viewBox="0 0 24 24">
+                <span class="inline-block h-16 w-16 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700">
+                    <svg class="h-full w-full text-gray-300 dark:text-gray-500" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M24 20.993V24H0v-2.993A14.977 14.977 0 0112.004 15c4.904 0 9.26 2.354 11.996 5.993zM16.002 8.999a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
                 </span>
             {% endif %}
             <div>
-                <h3 class="text-lg leading-6 font-medium text-gray-900">{{ profile.username }}</h3>
-                <p class="text-sm text-gray-500">Reputation Score: {{ profile.reputation_score }}</p>
+                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">{{ profile.username }}</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Reputation Score: {{ profile.reputation_score }}</p>
             </div>
         </div>
     </div>
-    <div class="border-t border-gray-200 px-4 py-5 sm:p-0">
-        <dl class="sm:divide-y sm:divide-gray-200">
+    <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
+        <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500">Bio</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Bio</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
                     {{ profile.bio|linebreaksbr|default:'No bio provided.' }}
                 </dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500">Submitted Claims</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
-                    <ul class="divide-y divide-gray-200">
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted Claims</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
+                    <ul class="divide-y divide-gray-200 dark:divide-gray-700">
                         {% for claim in claims %}
                             <li class="py-2">
-                                <a href="{% url 'claims:claim_detail' claim.pk %}" class="text-indigo-600 hover:text-indigo-900">{{ claim.title }}</a>
+                                <a href="{% url 'claims:claim_detail' claim.pk %}" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">{{ claim.title }}</a>
                             </li>
                         {% empty %}
-                            <li class="py-2 text-gray-500">{{ profile.username }} has not submitted any claims yet.</li>
+                            <li class="py-2 text-gray-500 dark:text-gray-400">{{ profile.username }} has not submitted any claims yet.</li>
                         {% endfor %}
                     </ul>
                 </dd>
@@ -80,12 +82,12 @@ cat > factchecking_tool/users/templates/users/user_profile.html << EOL
 EOL
 
 # claim_list.html
-cat > factchecking_tool/claims/templates/claims/claim_list.html << EOL
+cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
 {% extends "base.html" %}
 {% block content %}
 <div class="px-4 sm:px-0">
     <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Latest Claims</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Latest Claims</h1>
         <a href="{% url 'claims:claim_create' %}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
             + New Claim
         </a>
@@ -94,14 +96,14 @@ cat > factchecking_tool/claims/templates/claims/claim_list.html << EOL
     <!-- Search Form -->
     <div class="my-4">
         <form action="{% url 'search' %}" method="get" class="flex items-center space-x-2">
-            <input type="text" name="q" placeholder="Search claims..." class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="{{ request.GET.q }}">
+            <input type="text" name="q" placeholder="Search claims..." class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" value="{{ request.GET.q }}">
             <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Search</button>
         </form>
     </div>
 
     <div class="mb-4 flex items-center space-x-2">
-        <span class="text-sm font-medium text-gray-700">Filter by tag:</span>
-        <a href="{% url 'claims:claim_list' %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold {% if not request.GET.tag %} bg-indigo-600 text-white {% else %} bg-gray-200 text-gray-700 hover:bg-gray-300 {% endif %}">All Tags</a>
+        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by tag:</span>
+        <a href="{% url 'claims:claim_list' %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold {% if not request.GET.tag %} bg-indigo-600 text-white {% else %} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 {% endif %}">All Tags</a>
         {% for tag in all_tags %}
             <a href="{% url 'claims:claim_list' %}?tag={{ tag.slug }}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white {% if request.GET.tag == tag.slug %} ring-2 ring-offset-2 ring-indigo-500 {% endif %}" style="background-color: {{ tag.color_hex }};">
                 {{ tag.name }}
@@ -109,13 +111,13 @@ cat > factchecking_tool/claims/templates/claims/claim_list.html << EOL
         {% endfor %}
     </div>
 
-    <div class="bg-white shadow rounded-lg overflow-hidden">
-        <ul class="divide-y divide-gray-200">
+    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
             {% for claim in claims %}
-            <li class="hover:bg-gray-50 transition duration-150 ease-in-out">
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
                 <a href="{% url 'claims:claim_detail' claim.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6">
                     <div class="flex items-center justify-between">
-                        <p class="text-sm font-medium text-indigo-600 truncate">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
                             {{ claim.title }}
                         </p>
                         <div class="ml-2 flex-shrink-0 flex">
@@ -128,8 +130,8 @@ cat > factchecking_tool/claims/templates/claims/claim_list.html << EOL
                         </div>
                     </div>
                     <div class="mt-2 sm:flex sm:justify-between">
-                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500">{{ claim.description|truncatewords:20 }}</p></div>
-                         <div class="mt-2 flex items-center text-sm text-gray-500 sm:mt-0">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">{{ claim.description|truncatewords:20 }}</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
                             {% for tag in claim.tags.all %}
                                 <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full" style="background-color: {{ tag.color_hex|default:'#e5e7eb' }}; color: #111827;">{{ tag.name }}</span>
                             {% endfor %}
@@ -139,7 +141,7 @@ cat > factchecking_tool/claims/templates/claims/claim_list.html << EOL
                 </a>
             </li>
             {% empty %}
-            <div class="p-6 text-center text-gray-500">No claims have been submitted yet.</div>
+            <div class="p-6 text-center text-gray-500 dark:text-gray-400">No claims have been submitted yet.</div>
             {% endfor %}
         </ul>
     </div>
@@ -148,15 +150,15 @@ cat > factchecking_tool/claims/templates/claims/claim_list.html << EOL
 EOL
 
 # claim_form.html
-cat > factchecking_tool/claims/templates/claims/claim_form.html << EOL
+cat > "$APP_DIR/claims/templates/claims/claim_form.html" << EOL
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
-<div class="bg-white shadow px-4 py-5 sm:rounded-lg sm:p-6">
+<div class="bg-white dark:bg-gray-800 shadow px-4 py-5 sm:rounded-lg sm:p-6">
   <div class="md:grid md:grid-cols-3 md:gap-6">
     <div class="md:col-span-1">
-      <h3 class="text-lg font-medium leading-6 text-gray-900">{% if object %}Edit Claim{% else %}Create a New Claim{% endif %}</h3>
-      <p class="mt-1 text-sm text-gray-500">Please provide as much detail as possible, including links to evidence.</p>
+      <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">{% if object %}Edit Claim{% else %}Create a New Claim{% endif %}</h3>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Please provide as much detail as possible, including links to evidence.</p>
     </div>
     <div class="mt-5 md:mt-0 md:col-span-2">
       <form action="" method="post">
@@ -169,21 +171,21 @@ cat > factchecking_tool/claims/templates/claims/claim_form.html << EOL
           {% endif %}
           {% for field in form %}
             <div>
-              <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ field.label }}</label>
+              <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ field.label }}</label>
               <div class="mt-1">{{ field }}</div>
-              {% if field.help_text %}<p class="mt-2 text-sm text-gray-500">{{ field.help_text }}</p>{% endif %}
+              {% if field.help_text %}<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ field.help_text }}</p>{% endif %}
               {% for error in field.errors %}<p class="mt-2 text-sm text-red-600">{{ error }}</p>{% endfor %}
             </div>
           {% endfor %}
           <div>
-            <h3 class="text-lg font-medium leading-6 text-gray-900">Evidence</h3>
+            <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Evidence</h3>
              {{ formset.management_form }}
           </div>
           {% for form in formset %}
-            <div class="border-t border-gray-200 pt-6 space-y-6">
+            <div class="border-t border-gray-200 dark:border-gray-700 pt-6 space-y-6">
                 {% for field in form.visible_fields %}
                     <div>
-                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ field.label }}</label>
+                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ field.label }}</label>
                         <div class="mt-1">{{ field }}</div>
                         {% for error in field.errors %}<p class="mt-2 text-sm text-red-600">{{ error }}</p>{% endfor %}
                     </div>
@@ -205,41 +207,41 @@ cat > factchecking_tool/claims/templates/claims/claim_form.html << EOL
 EOL
 
 # claim_detail.html
-cat > factchecking_tool/claims/templates/claims/claim_detail.html << EOL
+cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
 {% extends "base.html" %}
 {% block content %}
-<div class="bg-white shadow overflow-hidden sm:rounded-lg">
+<div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
     <div class="px-4 py-5 sm:px-6">
-        <h3 class="text-lg leading-6 font-medium text-gray-900">{{ object.title }}</h3>
-        <p class="mt-1 max-w-2xl text-sm text-gray-500">Authored by {{ object.author.username }}</p>
+        <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">{{ object.title }}</h3>
+        <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Authored by {{ object.author.username }}</p>
     </div>
-    <div class="border-t border-gray-200 px-4 py-5 sm:p-0">
-        <dl class="sm:divide-y sm:divide-gray-200">
+    <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
+        <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500">Status</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{{ object.get_status_display }}</dd>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.get_status_display }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500">Description</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{{ object.description|linebreaksbr }}</dd>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Description</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.description|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500">Verification Context</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{{ object.verification_context|linebreaksbr }}</dd>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Verification Context</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.verification_context|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500">Evidence</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
-                    <ul role="list" class="border border-gray-200 rounded-md divide-y divide-gray-200">
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Evidence</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
+                    <ul role="list" class="border border-gray-200 dark:border-gray-700 rounded-md divide-y divide-gray-200 dark:divide-gray-700">
                         {% for evidence in object.evidence.all %}
                         <li class="pl-3 pr-4 py-3 flex items-center justify-between text-sm">
                             <div class="w-0 flex-1 flex items-center">
-                                <span class="ml-2 flex-1 w-0 truncate"><a href="{{ evidence.url }}" target="_blank" class="font-medium text-indigo-600 hover:text-indigo-500">{{ evidence.url }}</a></span>
+                                <span class="ml-2 flex-1 w-0 truncate"><a href="{{ evidence.url }}" target="_blank" class="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">{{ evidence.url }}</a></span>
                             </div>
-                            <div class="ml-4 flex-shrink-0"><p class="text-gray-500">{{ evidence.description }}</p></div>
+                            <div class="ml-4 flex-shrink-0"><p class="text-gray-500 dark:text-gray-400">{{ evidence.description }}</p></div>
                         </li>
                         {% empty %}
-                        <li class="pl-3 pr-4 py-3 flex items-center justify-between text-sm">No evidence provided.</li>
+                        <li class="pl-3 pr-4 py-3 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">No evidence provided.</li>
                         {% endfor %}
                     </ul>
                 </dd>
@@ -249,7 +251,7 @@ cat > factchecking_tool/claims/templates/claims/claim_detail.html << EOL
 </div>
 {% if user.is_authenticated and user == object.author and object.status == 'DR' %}
 <div class="mt-6 flex space-x-3">
-    <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Edit Claim</a>
+    <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">Edit Claim</a>
     <form action="{% url 'claims:claim_publish' object.pk %}" method="post">
         {% csrf_token %}
         <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Publish Claim</button>
@@ -258,7 +260,7 @@ cat > factchecking_tool/claims/templates/claims/claim_detail.html << EOL
 {% endif %}
 {% if user.is_authenticated and user.is_verified_editor %}
 <div class="mt-6">
-    <h3 class="text-lg font-medium text-gray-900">Editor Actions</h3>
+    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Editor Actions</h3>
     <div class="mt-4 flex space-x-3">
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
@@ -283,25 +285,25 @@ cat > factchecking_tool/claims/templates/claims/claim_detail.html << EOL
 EOL
 
 # search_results.html
-cat > factchecking_tool/claims/templates/claims/search_results.html << EOL
+cat > "$APP_DIR/claims/templates/claims/search_results.html" << EOL
 {% extends "base.html" %}
 {% block content %}
 <div class="px-4 sm:px-0">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Search Results for "{{ request.GET.q }}"</h1>
-    <div class="bg-white shadow rounded-lg overflow-hidden">
-        <ul class="divide-y divide-gray-200">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Search Results for "{{ request.GET.q }}"</h1>
+    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
             {% for claim in claims %}
-            <li class="hover:bg-gray-50 transition duration-150 ease-in-out">
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
                 <a href="{% url 'claims:claim_detail' claim.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6">
                     <div class="flex items-center justify-between">
-                        <p class="text-sm font-medium text-indigo-600 truncate">{{ claim.title }}</p>
-                        <p class="text-sm text-gray-500">{{ claim.created_at|timesince }} ago</p>
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">{{ claim.title }}</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ claim.created_at|timesince }} ago</p>
                     </div>
-                    <div class="mt-2"><p class="text-sm text-gray-600">{{ claim.description|truncatewords:20 }}</p></div>
+                    <div class="mt-2"><p class="text-sm text-gray-600 dark:text-gray-300">{{ claim.description|truncatewords:20 }}</p></div>
                 </a>
             </li>
             {% empty %}
-            <div class="p-6 text-center text-gray-500">No claims found matching your search.</div>
+            <div class="p-6 text-center text-gray-500 dark:text-gray-400">No claims found matching your search.</div>
             {% endfor %}
         </ul>
     </div>
@@ -310,22 +312,22 @@ cat > factchecking_tool/claims/templates/claims/search_results.html << EOL
 EOL
 
 # notification_list.html
-cat > factchecking_tool/users/templates/users/notification_list.html << EOL
+cat > "$APP_DIR/users/templates/users/notification_list.html" << EOL
 {% extends "base.html" %}
 {% block content %}
 <div class="px-4 sm:px-0">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Your Notifications</h1>
-    <div class="bg-white shadow rounded-lg overflow-hidden">
-        <ul class="divide-y divide-gray-200">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Your Notifications</h1>
+    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
             {% for notification in notifications %}
-                <a href="{% url 'users:mark_notification_read' notification.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6 {% if not notification.is_read %}bg-indigo-50{% endif %}">
+                <a href="{% url 'users:mark_notification_read' notification.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6 {% if not notification.is_read %}bg-indigo-50 dark:bg-indigo-900/50{% endif %}">
                     <div class="flex items-center justify-between">
-                        <p class="text-sm font-medium text-gray-900">{{ notification.verb }}</p>
-                        <p class="text-sm text-gray-500">{{ notification.created_at|timesince }} ago</p>
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-200">{{ notification.verb }}</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ notification.created_at|timesince }} ago</p>
                     </div>
                 </a>
             {% empty %}
-            <div class="p-6 text-center text-gray-500">You have no notifications.</div>
+            <div class="p-6 text-center text-gray-500 dark:text-gray-400">You have no notifications.</div>
             {% endfor %}
         </ul>
     </div>
@@ -334,17 +336,19 @@ cat > factchecking_tool/users/templates/users/notification_list.html << EOL
 EOL
 
 # Create a base template and static directories
-mkdir -p factchecking_tool/templates
+mkdir -p "$APP_DIR/templates"
 echo "Creating static directories for CSS and images..."
-mkdir -p factchecking_tool/static/css
-mkdir -p factchecking_tool/static/img
+mkdir -p "$APP_DIR/static/css"
+mkdir -p "$APP_DIR/static/img"
 echo "Copying custom styles and logos..."
-cp "$(dirname "$SCRIPT_DIR")/src/custom_styles.css" factchecking_tool/static/css/base.css
-cp "$(dirname "$SCRIPT_DIR")/src/img/logo.svg" factchecking_tool/static/img/logo.svg
-cp "$(dirname "$SCRIPT_DIR")/src/img/logo_horizontal.svg" factchecking_tool/static/img/logo_horizontal.svg
+cp "$(dirname "$SCRIPT_DIR")/src/custom_styles.css" "$APP_DIR/static/css/base.css"
+cp "$(dirname "$SCRIPT_DIR")/src/img/logo.svg" "$APP_DIR/static/img/logo.svg"
+cp "$(dirname "$SCRIPT_DIR")/src/img/logo_horizontal.svg" "$APP_DIR/static/img/logo_horizontal.svg"
+cp "$(dirname "$SCRIPT_DIR")/src/img/logo_dark.svg" "$APP_DIR/static/img/logo_dark.svg"
+cp "$(dirname "$SCRIPT_DIR")/src/img/logo_horizontal_dark.svg" "$APP_DIR/static/img/logo_horizontal_dark.svg"
 
 # base.html
-cat > factchecking_tool/templates/base.html << EOL
+cat > "$APP_DIR/templates/base.html" << EOL
 {% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -352,33 +356,42 @@ cat > factchecking_tool/templates/base.html << EOL
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}VeriClaim{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+      }
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <style> body { font-family: 'Inter', sans-serif; } </style>
 </head>
-<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
-    <nav class="bg-white border-b border-gray-200 shadow-sm">
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-200 min-h-screen flex flex-col">
+    <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
                 <div class="flex">
                     <a href="{% url 'claims:claim_list' %}" class="flex-shrink-0 flex items-center vc-brand">
-                        <img class="vc-logo-icon" src="{% static 'img/logo.svg' %}" alt="VeriClaim Logo">
+                        <img class="vc-logo-icon" id="main-logo" src="{% static 'img/logo.svg' %}" alt="VeriClaim Logo">
                         <span class="vc-brand-text">
                             <span class="vc-brand-text-veri">Veri</span><span class="vc-brand-text-claim">Claim</span>
                         </span>
                     </a>
                     <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
-                        <a href="{% url 'claims:claim_list' %}" class="border-indigo-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">All Claims</a>
-                        {% if user.is_authenticated %}<a href="{% url 'claims:claim_create' %}" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Submit Claim</a>{% if user.is_staff %}<a href="{% url 'admin:index' %}" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Admin</a>{% endif %}{% endif %}
+                        <a href="{% url 'claims:claim_list' %}" class="border-indigo-500 text-gray-900 dark:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">All Claims</a>
+                        {% if user.is_authenticated %}<a href="{% url 'claims:claim_create' %}" class="border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 hover:border-gray-300 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Submit Claim</a>{% if user.is_staff %}<a href="{% url 'admin:index' %}" class="border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 hover:border-gray-300 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Admin</a>{% endif %}{% endif %}
                     </div>
                 </div>
                 <div class="flex items-center">
+                    <button id="theme-toggle" type="button" class="text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5 mr-2">
+                        <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                        <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 00-.707-.293h-1.06a1 1 0 000 2h1.06a1 1 0 00.707-.293l.707-.707a1 1 0 00-1.414-1.414l-.707.707zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.071 5.071a1 1 0 00-1.414 0l-.707.707a1 1 0 001.414 1.414l.707-.707a1 1 0 000-1.414zm-.707 10.607a1 1 0 00.707.293h1.06a1 1 0 100-2H4.379a1 1 0 00-.707.293l-.707.707a1 1 0 001.414 1.414l.707-.707zM3 11a1 1 0 100-2H2a1 1 0 100 2h1z"></path></svg>
+                    </button>
                     {% if user.is_authenticated %}
-                        <a href="{% url 'users:notifications' %}" class="text-gray-500 hover:text-gray-900 mr-4">
+                        <a href="{% url 'users:notifications' %}" class="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mr-4">
                             Notifications <span class="inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">{{ unread_notifications_count }}</span>
                         </a>
-                        <a href="{% url 'users:profile' user.username %}" class="text-sm text-gray-500 mr-4">{{ user.username }}</a>
-                        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit" class="text-sm text-gray-500 hover:text-gray-900">Log out</button></form>
+                        <a href="{% url 'users:profile' user.username %}" class="text-sm text-gray-500 dark:text-gray-300 mr-4">{{ user.username }}</a>
+                        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit" class="text-sm text-gray-500 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">Log out</button></form>
                     {% else %}
                         <a href="{% url 'account_login' %}" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Log in</a>
                     {% endif %}
@@ -389,30 +402,73 @@ cat > factchecking_tool/templates/base.html << EOL
     <main class="flex-grow max-w-7xl w-full mx-auto py-6 sm:px-6 lg:px-8">
         {% block content %}{% endblock %}
     </main>
-    <footer class="bg-white border-t border-gray-200 mt-auto">
+    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-auto">
         <div class="max-w-7xl mx-auto py-6 px-4 overflow-hidden sm:px-6 lg:px-8">
-            <p class="mt-1 text-center text-sm text-gray-500">&copy; 2025 VeriClaim. Released under the GPLv3 License.</p>
+            <p class="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">&copy; 2025 VeriClaim. Released under the GPLv3 License.</p>
         </div>
     </footer>
+
+    <script>
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const mainLogo = document.getElementById('main-logo');
+        const htmlElement = document.documentElement;
+
+        // Function to set the theme
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                htmlElement.classList.add('dark');
+                localStorage.theme = 'dark';
+                mainLogo.src = "{% static 'img/logo_dark.svg' %}";
+                document.getElementById('theme-toggle-dark-icon').classList.remove('hidden');
+                document.getElementById('theme-toggle-light-icon').classList.add('hidden');
+            } else {
+                htmlElement.classList.remove('dark');
+                localStorage.theme = 'light';
+                mainLogo.src = "{% static 'img/logo.svg' %}";
+                document.getElementById('theme-toggle-dark-icon').classList.add('hidden');
+                document.getElementById('theme-toggle-light-icon').classList.remove('hidden');
+            }
+        }
+
+        // On page load or when changing themes, retrieve item from localStorage
+        const storedTheme = localStorage.theme;
+        if (storedTheme) {
+            setTheme(storedTheme);
+        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            setTheme('dark'); // Set to dark if system preference is dark and no stored theme
+        } else {
+            setTheme('light'); // Default to light
+        }
+        
+        // Toggle theme on button click
+        themeToggleBtn.addEventListener('click', () => {
+            if (htmlElement.classList.contains('dark')) {
+                setTheme('light');
+            } else {
+                setTheme('dark');
+            }
+        });
+    </script>
 </body>
 </html>
 EOL
 
+
 # Create templates for django-allauth
 echo "Creating django-allauth templates..."
-mkdir -p factchecking_tool/templates/account
+mkdir -p "$APP_DIR/templates/account"
 
 # login.html
-cat > factchecking_tool/templates/account/login.html << EOL
+cat > "$APP_DIR/templates/account/login.html" << EOL
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
 <div class="min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">{% trans "Sign in to your account" %}</h2>
+        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">{% trans "Sign in to your account" %}</h2>
     </div>
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div class="bg-white dark:bg-gray-800 py-8 px-4 shadow sm:rounded-lg sm:px-10">
             <form class="login space-y-6" method="POST" action="{% url 'account_login' %}">
                 {% csrf_token %}
                 {% if form.non_field_errors %}
@@ -422,7 +478,7 @@ cat > factchecking_tool/templates/account/login.html << EOL
                 {% endif %}
                 {% for field in form %}
                     <div>
-                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ field.label }}</label>
+                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ field.label }}</label>
                         <div class="mt-1">{{ field }}</div>
                          {% for error in field.errors %}<p class="mt-2 text-sm text-red-600">{{ error }}</p>{% endfor %}
                     </div>
@@ -442,16 +498,16 @@ cat > factchecking_tool/templates/account/login.html << EOL
 EOL
 
 # signup.html
-cat > factchecking_tool/templates/account/signup.html << EOL
+cat > "$APP_DIR/templates/account/signup.html" << EOL
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
 <div class="min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">{% trans "Sign Up" %}</h2>
+        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">{% trans "Sign Up" %}</h2>
     </div>
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div class="bg-white dark:bg-gray-800 py-8 px-4 shadow sm:rounded-lg sm:px-10">
             <form class="signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
                 {% csrf_token %}
                 {{ form.as_p }}
@@ -464,14 +520,14 @@ cat > factchecking_tool/templates/account/signup.html << EOL
 EOL
 
 # logout.html
-cat > factchecking_tool/templates/account/logout.html << EOL
+cat > "$APP_DIR/templates/account/logout.html" << EOL
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
 <div class="min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 text-center">
-            <h2 class="text-2xl font-bold text-gray-900">{% trans "Sign Out" %}</h2>
+        <div class="bg-white dark:bg-gray-800 py-8 px-4 shadow sm:rounded-lg sm:px-10 text-center">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white">{% trans "Sign Out" %}</h2>
             <p class="mt-4">{% trans 'Are you sure you want to sign out?' %}</p>
             <form method="post" action="{% url 'account_logout' %}" class="mt-6">
                 {% csrf_token %}
@@ -485,7 +541,7 @@ EOL
 
 # Create urls.py for claims app
 echo "Creating urls.py for claims app..."
-cat > factchecking_tool/claims/urls.py << EOL
+cat > "$APP_DIR/claims/urls.py" << EOL
 from django.urls import path
 from .views import (
     ClaimCreateView, 
@@ -512,7 +568,7 @@ EOL
 
 # Update main urls.py to include claims and api urls
 echo "Updating main urls.py..."
-cat > factchecking_tool/config/urls.py << EOL
+cat > "$APP_DIR/config/urls.py" << EOL
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
@@ -536,7 +592,7 @@ EOL
 echo "--- Phase 4 Setup Complete ---"
 
 # Create a custom admin index to show AI config if enabled
-cat > factchecking_tool/templates/admin/index.html << EOL
+cat > "$APP_DIR/templates/admin/index.html" << EOL
 {% extends "admin/index.html" %}
 {% load i18n %}
 
@@ -574,4 +630,3 @@ cat > factchecking_tool/templates/admin/index.html << EOL
 {% endif %}
 {% endblock %}
 EOL
-

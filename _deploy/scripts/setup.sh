@@ -3,134 +3,144 @@
 # Exit immediately if a command exits with a non-zero status.
 set -e
 
-# Define the source directory for all generated code
-SRC_DIR="factchecking_tool"
+# --- Helper Functions ---
+# Function to generate a Django SECRET_KEY
+generate_secret_key() {
+    python3 -c 'import random; print("".join(random.choice("abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)") for i in range(50)))'
+}
 
+# Function to safely update a key in the .env file
+update_env_var() {
+    local key=$1
+    local value=$2
+    # If the key exists, replace its line. If not, append the new line.
+    if grep -q "^${key}=" .env; then
+        # Using a pipe as a separator to avoid issues with special characters in the value
+        sed -i "/^${key}=/c\\${key}=${value}" .env
+    else
+        echo "${key}=${value}" >> .env
+    fi
+}
+
+# This function creates and populates the .env file, making it the source of truth.
+setup_env_file() {
+    echo "--- Setting up .env configuration ---"
+    # Create a default .env file if it doesn't exist
+    if [ ! -f ".env" ]; then
+        echo "Creating default .env file..."
+        GENERATED_SECRET_KEY=$(generate_secret_key)
+        cat > .env << EOL
+# --- Core Django Settings ---
+SECRET_KEY="${GENERATED_SECRET_KEY}"
+DJANGO_ENV=development
+DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
+# --- Database Configuration ---
+DB_ENGINE=django.db.backends.sqlite3
+DB_NAME=db.sqlite3
+DB_USER=
+DB_PASS=
+DB_HOST=
+DB_PORT=
+# --- Cache Configuration ---
+CACHE_URL=locmem://
+# --- AI Agent Configuration ---
+USE_AI_AGENTS=false
+AI_PROVIDER=ollama
+GEMINI_API_KEY=
+EOL
+    fi
+
+    # If variables were passed on the command line, update the .env file
+    # This makes the command line the highest authority for configuration
+    if [ -n "${USE_AI_AGENTS}" ]; then
+        update_env_var "USE_AI_AGENTS" "${USE_AI_AGENTS}"
+    fi
+    if [ -n "${AI_PROVIDER}" ]; then
+        update_env_var "AI_PROVIDER" "${AI_PROVIDER}"
+    fi
+    if [ -n "${GEMINI_API_KEY}" ]; then
+        update_env_var "GEMINI_API_KEY" "${GEMINI_API_KEY}"
+    fi
+    echo ".env configuration is set."
+}
+
+
+# --- Absolute Path Setup ---
 # Get the absolute path to the script itself and its directory.
-# This is crucial for recursive calls after changing the directory.
+# This makes the script independent of the directory it's run from.
 SCRIPT_PATH=$(realpath -s "${BASH_SOURCE[0]}")
 SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
+PROJECT_DIR=$(realpath -s "$SCRIPT_DIR/../..") # This is the project root (e.g., /home/djz88/app)
 
-# Change to the project root, which is two directories up from the script's location.
-cd "$SCRIPT_DIR/../.."
+# Change to project root to ensure consistency for all commands.
+cd "$PROJECT_DIR"
 
-# --- Run All Phases ---
-if [ "$1" == "run" ]; then
-    export SETUP_MODE=""
-    if [ "$2" == "--docker" ]; then
-        export SETUP_MODE="DOCKER"
-        echo "Running all setup phases in Docker mode..."
-    else
-        echo "Running all setup phases in simple mode..."
-    fi
+# --- Variable Definitions ---
+# Name of the generated Django application directory
+APP_DIR="factchecking_tool"
+# Absolute path to the _deploy/src directory for helper files
+DEPLOY_SRC_DIR="$PROJECT_DIR/_deploy/src"
 
-    # The setup scripts are now in the _deploy/scripts/ directory
-    "$SCRIPT_PATH" clean
-    "$SCRIPT_PATH" # This will read the exported SETUP_MODE
-    source "$SCRIPT_DIR/phase1_setup.sh"
-    source "$SCRIPT_DIR/phase2_setup.sh"
-    source "$SCRIPT_DIR/phase3_setup.sh"
-    source "$SCRIPT_DIR/phase4_setup.sh"
-    source "$SCRIPT_DIR/phase5_setup.sh"
+# --- System Dependency Setup ---
+check_dependencies() {
+    command_exists() {
+        command -v "$1" >/dev/null 2>&1
+    }
+
+    # List of all required commands
+    REQUIRED_COMMANDS="python3 git curl tar lsof pgrep pkill"
     
-    echo "All setup phases complete!"
-    if [ "$SETUP_MODE" == "DOCKER" ]; then
-        echo "To start the Docker environment, run: docker-compose up"
-    else
-        # Load test data if LOAD_TEST_DATA is not set or is true
-        if [ -z "$LOAD_TEST_DATA" ] || [ "$LOAD_TEST_DATA" = "true" ]; then
-            "$SCRIPT_PATH" testdata
-        fi
-        # Run tests before starting the server
-        "$SCRIPT_PATH" test
-        # The script to run must be called from the root
-        "$SCRIPT_PATH" start
+    # Add docker to the list if in docker mode
+    if [ "${SETUP_MODE:-}" == "DOCKER" ]; then
+        REQUIRED_COMMANDS="$REQUIRED_COMMANDS docker"
     fi
-    exit 0
-fi
 
-if [ "$1" == "testdata" ]; then
-    echo "Loading test data..."
-    cd "$SRC_DIR"
-    source venv/bin/activate
-    PYTHONPATH="." python ../_deploy/src/seed_data.py
-    exit 0
-fi
-
-if [ "$1" == "test" ]; then
-    echo "Running Django unit tests..."
-    cd "$SRC_DIR"
-    source venv/bin/activate
-    python manage.py test
-    exit 0
-fi
-
-if [ "$1" == "start" ]; then
-    echo "Starting Django development server..."
-    # Activate the venv from within the generated project directory and run the server
-    cd "$SRC_DIR"
-    source venv/bin/activate
-    python manage.py runserver
-    exit 0
-fi
-
-# --- Cleanup ---
-if [ "$1" == "clean" ]; then
-    echo "Cleaning up project..."
-    # Remove the entire generated project directory
-    rm -rf "$SRC_DIR"
-    # Remove any stale directories from previous runs at the root
-    rm -rf claims config
-    # Remove root-level generated files
-    rm -f .env docker-compose.yml Dockerfile requirements.txt .gitignore
-    rm -rf proxy
-    rm -f database_replication_strategy.md
-    rm -rf .git
-    echo "Cleanup complete."
-    exit 0
-fi
-
-# --- System Dependency Setup (no changes needed) ---
-command_exists() {
-    command -v "$1" >/dev/null 2>&1
-}
-if [ -f /etc/os-release ]; then
-    . /etc/os-release
-    OS=$ID
     MISSING_DEPS=()
-    if ! command_exists python3 || ! python3 -m ensurepip --version >/dev/null 2>&1 || ! python3 -m venv -h >/dev/null 2>&1 || ! command_exists git; then
-        if [ "$OS" = "debian" ] || [ "$OS" = "ubuntu" ]; then
-            MISSING_DEPS+=("python3" "python3-pip" "python3-venv" "git")
-        elif [ "$OS" = "opensuse-tumbleweed" ] || [ "$OS" = "opensuse-leap" ] || [ "$OS" = "sles" ]; then
-            MISSING_DEPS+=("python3" "python3-pip" "python3-venv" "git-core")
+    for CMD in $REQUIRED_COMMANDS; do
+        if ! command_exists "$CMD"; then
+            MISSING_DEPS+=("$CMD")
         fi
+    done
+
+    # Special check for python venv
+    if ! python3 -m venv -h >/dev/null 2>&1; then
+        MISSING_DEPS+=("python3-venv")
     fi
-    if [ "$SETUP_MODE" == "DOCKER" ]; then
-        if ! command_exists docker; then
-            MISSING_DEPS+=("docker")
-        fi
-    fi
+
     if [ ${#MISSING_DEPS[@]} -ne 0 ]; then
         echo "Error: Missing system dependencies:"
         for dep in "${MISSING_DEPS[@]}"; do
             echo "  - $dep"
         done
-        echo "Please install them and run the script again."
         exit 1
     fi
+    echo "All system dependencies are satisfied."
+}
+
+# Run dependency check for all commands except the default scaffolding
+if [ -n "$1" ]; then
+    check_dependencies
 fi
 
-# --- User-level Project Setup ---
+# --- Main Logic Functions ---
+run_scaffolding() {
+    # This function contains the logic for the default project scaffolding.
+    # It accepts the USE_AI_AGENTS value as a parameter to avoid environment issues.
+    local use_ai_agents_param="${1:-false}"
 
-# Create the main output directory
-mkdir -p "$SRC_DIR"
+    echo "Setting up project structure, venv, and dependencies..."
+    check_dependencies
+    mkdir -p "$APP_DIR"
 
-# Create .gitignore at the project root
-if [ ! -f ".gitignore" ]; then
-    cat > .gitignore << EOL
+    if [ ! -f ".gitignore" ]; then
+        cat > .gitignore << EOL
 # Generated application artifacts
-/$SRC_DIR/venv/
-/$SRC_DIR/db.sqlite3
+/$APP_DIR/venv/
+/$APP_DIR/db.sqlite3
+
+# Ollama installation (at project root)
+/ollama/
 
 # Local artifacts
 .env
@@ -139,14 +149,13 @@ if [ ! -f ".gitignore" ]; then
 
 # Python cache
 __pycache__/
-/$SRC_DIR/__pycache__/
+/$APP_DIR/__pycache__/
 *.py[cod]
 *$py.class
 EOL
-fi
+    fi
 
-# Create requirements.txt at the project root
-cat > requirements.txt << EOL
+    cat > requirements.txt << EOL
 django
 python-decouple
 djangorestframework
@@ -157,67 +166,229 @@ Pillow
 requests
 EOL
 
-if [ "$SETUP_MODE" == "DOCKER" ]; then
-    cat >> requirements.txt << EOL
+    if [ "${SETUP_MODE:-}" == "DOCKER" ]; then
+        cat >> requirements.txt << EOL
 psycopg2-binary
 django-redis
 whitenoise
 gunicorn
 EOL
-fi
+    fi
 
-# Conditionally add Celery and Redis dependencies for AI integration
-if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then
-    cat >> requirements.txt << EOL
+    if [ "${use_ai_agents_param,,}" = "true" ]; then
+        cat >> requirements.txt << EOL
 celery
 redis
 EOL
-
-    # Conditionally add Gemini dependency
-    if [ "$(echo "${AI_PROVIDER}" | tr '[:upper:]' '[:lower:]')" == "gemini" ]; then
-        cat >> requirements.txt << EOL
-google-generativeai
+        if [ "${AI_PROVIDER:-}" = "gemini" ]; then
+            cat >> requirements.txt << EOL
+google-genai
 EOL
+        fi
     fi
-fi
 
-# Create a Python virtual environment inside the output directory
-if [ ! -d "$SRC_DIR/venv" ]; then
-    echo "Creating Python virtual environment in $SRC_DIR/venv..."
-    python3 -m venv "$SRC_DIR/venv"
-fi
-
-# Activate the virtual environment
-source "$SRC_DIR/venv/bin/activate"
-
-# Install dependencies from requirements.txt
-echo "Installing dependencies from requirements.txt..."
-pip install -r requirements.txt
-
-# Create a new Django project inside the output directory
-if [ ! -f "$SRC_DIR/manage.py" ]; then
-    echo "Creating Django project in $SRC_DIR/..."
-    # The project name is the same as the output directory name
-    django-admin startproject "$SRC_DIR" "$SRC_DIR"
-fi
-
-# Create core apps inside the output directory
-echo "Creating Django apps in $SRC_DIR/..."
-(
-    cd "$SRC_DIR"
-    if [ ! -d "users" ]; then
-        python manage.py startapp users
+    if [ ! -d "$APP_DIR/venv" ]; then
+        python3 -m venv "$APP_DIR/venv"
     fi
-    if [ ! -d "claims" ]; then
-        python manage.py startapp claims
-    fi
-    if [ ! -d "integrations" ]; then
-        python manage.py startapp integrations
-    fi
-)
 
-echo ""
-echo "Setup complete!"
-echo "To activate the virtual environment, run: source $SRC_DIR/venv/bin/activate"
-echo "To clean up the environment, run: $SCRIPT_PATH clean"
-echo "To proceed with project restructuring, run: source $SCRIPT_DIR/phase1_setup.sh"
+    source "$APP_DIR/venv/bin/activate"
+    pip install -r requirements.txt
+
+    if [ ! -f "$APP_DIR/manage.py" ]; then
+        django-admin startproject "$APP_DIR" "$APP_DIR"
+    fi
+
+    (
+        cd "$APP_DIR"
+        if [ ! -d "users" ]; then python manage.py startapp users; fi
+        if [ ! -d "claims" ]; then python manage.py startapp claims; fi
+        if [ ! -d "integrations" ]; then python manage.py startapp integrations; fi
+    )
+
+    echo ""
+    echo "Initial setup complete!"
+    echo "To run the full application setup, use: $SCRIPT_PATH run"
+}
+
+
+# --- Main Command Dispatcher ---
+COMMAND="${1:-default}"
+case "$COMMAND" in
+    run)
+        # --- Phase 0: System Cleanup ---
+        # First, clean any previous build artifacts to ensure a fresh start.
+        "$SCRIPT_PATH" clean
+
+        # --- Phase 0.5: Configuration Setup ---
+        # Now, create the .env file for this run, using command-line vars.
+        setup_env_file
+
+        # Load the .env file and export its variables for all subsequent processes.
+        set -a
+        source .env
+        set +a
+        
+        # Set setup mode for docker if specified
+        export SETUP_MODE=""
+        if [ "$2" == "--docker" ]; then
+            export SETUP_MODE="DOCKER"
+            echo "Running all setup phases in Docker mode..."
+        else
+            echo "Running all setup phases in simple mode..."
+        fi
+
+        # --- Run all setup phases in the current process ---
+        # Pass the USE_AI_AGENTS value as a direct parameter to be robust.
+        run_scaffolding "${USE_AI_AGENTS}"
+        source "$SCRIPT_DIR/phase1_setup.sh"
+        source "$SCRIPT_DIR/phase2_setup.sh"
+        source "$SCRIPT_DIR/phase3_setup.sh"
+        source "$SCRIPT_DIR/phase4_setup.sh"
+        source "$SCRIPT_DIR/phase5_setup.sh"
+        source "$SCRIPT_DIR/phase6_setup.sh"
+        
+        echo "All setup phases complete!"
+        if [ "$SETUP_MODE" == "DOCKER" ]; then
+            echo "To start the Docker environment, run: docker-compose up"
+        else
+            # Start local ollama if configured
+            # The environment is already loaded, so we can just check the variables
+            if [ "${USE_AI_AGENTS:-false,,}" = "true" ] && [ "${AI_PROVIDER:-}" = "ollama" ]; then
+                "$SCRIPT_PATH" ollama start
+            fi
+
+            # Load test data if LOAD_TEST_DATA is not set or is true
+            if [ -z "$LOAD_TEST_DATA" ] || [ "$LOAD_TEST_DATA" = "true" ]; then
+                "$SCRIPT_PATH" testdata
+            fi
+            # Run tests before starting the server
+            "$SCRIPT_PATH" test
+            # The script to run must be called from the root
+            "$SCRIPT_PATH" start
+        fi
+        exit 0
+        ;;
+
+    ollama|--ollama)
+        OLLAMA_DIR="$PROJECT_DIR/ollama" # Ollama is at the project root
+        OLLAMA_BIN="$OLLAMA_DIR/bin/ollama"
+        OLLAMA_LIB="$OLLAMA_DIR/lib"
+
+        case "$2" in
+            start)
+                echo "Starting local Ollama service..."
+                if [ ! -f "$OLLAMA_BIN" ]; then
+                    echo "Ollama is not installed. Please run './_deploy/scripts/setup.sh ollama' first."
+                    exit 1
+                fi
+                
+                # Set environment variables for local execution
+                export OLLAMA_MODELS="$OLLAMA_DIR/models"
+                export LD_LIBRARY_PATH="$OLLAMA_LIB:${LD_LIBRARY_PATH:-}"
+                mkdir -p "$OLLAMA_MODELS"
+
+                if lsof -i:11434 -t >/dev/null; then
+                    echo "Port 11434 is already in use. Assuming Ollama service is running."
+                elif ! pgrep -f "$OLLAMA_BIN serve" > /dev/null; then
+                    echo "Starting Ollama service in the background..."
+                    "$OLLAMA_BIN" serve > "$OLLAMA_DIR/ollama.log" 2>&1 &
+                    sleep 5 # Give it a moment to start
+                    echo "Ollama service started."
+                else
+                    echo "Ollama service is already running."
+                fi
+
+                # Pull the model if it's not present
+                MODEL_NAME=${OLLAMA_MODEL_NAME:-mistral}
+                if ! "$OLLAMA_BIN" list | grep -q "$MODEL_NAME"; then
+                    echo "Pulling Ollama model: $MODEL_NAME..."
+                    "$OLLAMA_BIN" pull "$MODEL_NAME"
+                else
+                    echo "Ollama model '$MODEL_NAME' is already available locally."
+                fi
+                ;;
+            stop)
+                echo "Stopping local Ollama service..."
+                pkill -f "$OLLAMA_BIN serve" || echo "Ollama service was not running."
+                ;;
+            status)
+                if pgrep -f "$OLLAMA_BIN serve" > /dev/null; then
+                    echo "Ollama service is running."
+                else
+                    echo "Ollama service is not running."
+                fi
+                ;;
+            # No --uninstall here, use 'clean --ollama' or 'clean --full'
+            *)
+                echo "Running standalone Ollama installation..."
+                # Ensure environment is loaded for phase6 script
+                if [ -f .env ]; then
+                  set -a; source .env; set +a
+                fi
+                export USE_AI_AGENTS="True"
+                export AI_PROVIDER="ollama"
+                source "$SCRIPT_DIR/phase6_setup.sh"
+                ;;
+        esac
+        exit 0
+        ;;
+
+    testdata)
+        echo "Loading test data..."
+        cd "$APP_DIR"
+        # Copy the script into the app directory to run it, avoiding PYTHONPATH issues
+        cp "$DEPLOY_SRC_DIR/seed_data.py" .
+        source venv/bin/activate
+        python seed_data.py
+        rm seed_data.py
+        exit 0
+        ;;
+
+    test)
+        echo "Running Django unit tests..."
+        cd "$APP_DIR"
+        source venv/bin/activate
+        python manage.py test
+        exit 0
+        ;;
+
+    start)
+        echo "Starting Django development server..."
+        cd "$APP_DIR"
+        source venv/bin/activate
+        python manage.py runserver
+        exit 0
+        ;;
+
+    clean)
+        echo "Cleaning up generated application files..."
+        rm -rf "$APP_DIR"
+        # Other generated files at the PROJECT_DIR root
+        rm -rf claims config
+        rm -f .env docker-compose.yml Dockerfile requirements.txt .gitignore
+        rm -rf proxy
+        rm -f database_replication_strategy.md
+        
+        case "$2" in
+            --ollama)
+                echo "Cleaning up local Ollama installation..."
+                rm -rf "$PROJECT_DIR/ollama"
+                ;;
+            --full)
+                echo "Performing full clean including Ollama..."
+                rm -rf "$PROJECT_DIR/ollama"
+                ;;
+            *)
+                # Default clean: leaves ollama alone
+                ;;
+        esac
+        echo "Cleanup complete."
+        exit 0
+        ;;
+    
+    default)
+        # When run by itself, it still reads the environment.
+        run_scaffolding "${USE_AI_AGENTS}"
+        exit 0
+        ;;
+esac

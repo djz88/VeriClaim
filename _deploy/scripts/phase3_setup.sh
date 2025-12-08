@@ -4,15 +4,18 @@
 
 set -e
 
+# This script is sourced by setup.sh, so it inherits PROJECT_DIR and APP_DIR.
+# The current working directory is PROJECT_DIR.
+
 echo "--- Starting Phase 3 Setup ---"
 
 # Activate the virtual environment
 echo "Activating virtual environment..."
-source factchecking_tool/venv/bin/activate
+source "$APP_DIR/venv/bin/activate"
 
 # 1. Implement Serializers
 echo "Creating serializers for DRF..."
-cat > factchecking_tool/claims/serializers.py << EOL
+cat > "$APP_DIR/claims/serializers.py" << EOL
 from rest_framework import serializers
 from .models import Claim, Evidence
 from users.models import User
@@ -43,7 +46,7 @@ EOL
 
 # 2. Implement Business Logic Service
 echo "Creating business logic service..."
-cat > factchecking_tool/claims/services.py << EOL
+cat > "$APP_DIR/claims/services.py" << EOL
 from .models import VerificationLog
 
 def verify_claim_with_agent(claim, editor, new_status, notes):
@@ -63,12 +66,15 @@ def verify_claim_with_agent(claim, editor, new_status, notes):
     return claim
 EOL
 
+cp "$(dirname "$SCRIPT_DIR")/src/gemini_service.py" "$APP_DIR/claims/gemini_service.py"
+
+
 # 3. Create API Views
 # This is now handled in phase4_setup.sh
 
 # 4. Set Up API URL Routing
 echo "Setting up API URL routing..."
-cat > factchecking_tool/claims/api_urls.py << EOL
+cat > "$APP_DIR/claims/api_urls.py" << EOL
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import ClaimViewSet, EvidenceViewSet
@@ -85,7 +91,7 @@ EOL
 # 5. Create User Groups
 echo "--- Debugging Permissions ---"
 (
-    cd factchecking_tool
+    cd "$APP_DIR"
     python manage.py shell << END
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
@@ -101,7 +107,7 @@ echo "--- End Debugging ---"
 
 echo "Creating user groups..."
 (
-    cd factchecking_tool
+    cd "$APP_DIR"
     python manage.py shell << END
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType

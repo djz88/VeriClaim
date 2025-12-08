@@ -4,9 +4,12 @@
 
 set -e
 
+# This script is sourced by setup.sh, so it inherits PROJECT_DIR and APP_DIR.
+# The current working directory is PROJECT_DIR.
+
 # Activate the virtual environment
 echo "Activating virtual environment..."
-source factchecking_tool/venv/bin/activate
+source "$APP_DIR/venv/bin/activate"
 
 if [ "$SETUP_MODE" == "DOCKER" ]; then
     echo "--- Starting Phase 5 Setup (Docker Mode) ---"
@@ -71,6 +74,7 @@ EOL
 
     # 5. Containerize the Application (Dockerfile)
     echo "Creating Dockerfile..."
+    # Note: Using APP_DIR variable which is inherited from the parent setup.sh
     cat > Dockerfile << EOL
 FROM python:3.10-slim-bullseye
 ENV PYTHONDONTWRITEBYTECODE 1
@@ -78,7 +82,7 @@ ENV PYTHONUNBUFFERED 1
 WORKDIR /app
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
-COPY factchecking_tool/ /app/
+COPY $APP_DIR/ /app/
 RUN python manage.py collectstatic --noinput
 EOL
 
@@ -92,12 +96,12 @@ services:
     build: .
     command: gunicorn --bind 0.0.0.0:8000 config.wsgi:application
     volumes:
-      - ./factchecking_tool:/app
+      - ./$APP_DIR:/app
     env_file: ./.env
     depends_on:
       - db
       # Conditionally depend on redis if AI agent is enabled
-$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then echo "      - redis"; fi)
+$(if [ "${USE_AI_AGENTS,,}" = "true" ]; then echo "      - redis"; fi)
 
   proxy:
     image: nginx:latest
@@ -107,7 +111,7 @@ $(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; th
     volumes:
       - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf
       - ./proxy/ssl:/etc/nginx/ssl
-      - ./factchecking_tool/staticfiles:/app/staticfiles
+      - ./$APP_DIR/staticfiles:/app/staticfiles
     depends_on:
       - web
 
@@ -120,7 +124,7 @@ $(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; th
       - POSTGRES_USER=\${DB_USER}
       - POSTGRES_PASSWORD=\${DB_PASS}
 
-$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; then cat <<'EOFA'
+$(if [ "${USE_AI_AGENTS,,}" = "true" ]; then cat <<'EOFA'
   redis:
     image: redis:6-alpine # Using alpine for smaller image size
 
@@ -128,7 +132,7 @@ $(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ]; th
     build: .
     command: celery -A config worker -l info
     volumes:
-      - ./factchecking_tool:/app
+      - ./$APP_DIR:/app
     env_file: ./.env
     depends_on:
       - redis
@@ -141,7 +145,7 @@ $(if [ "$(echo "${AI_PROVIDER}" | tr '[:upper:]' '[:lower:]')" == "ollama" ]; th
   ollama_sidecar:
     image: ollama/ollama
     volumes:
-      - ollama_data:/root/.ollama
+      - ./ollama:/root/.ollama  # Mount local ollama dir
     ports:
       - "11434:11434" # Expose Ollama port for external access if needed
     environment:
@@ -153,31 +157,25 @@ fi)
 
 volumes:
   postgres_data:
-$(if [ "$(echo "${USE_AI_AGENTS}" | tr '[:upper:]' '[:lower:]')" == "true" ] && [ "$(echo "${AI_PROVIDER}" | tr '[:upper:]' '[:lower:]')" == "ollama" ]; then echo "  ollama_data:"; fi)
 EOL
 
 else
     echo "--- Starting Phase 5 Setup (Simple Mode) ---"
     python << END
 import re
+import os
 from pathlib import Path
-settings_file = Path('factchecking_tool/config/settings.py')
+# APP_DIR is inherited from the parent shell script
+app_dir = os.getenv("APP_DIR", "factchecking_tool")
+settings_file = Path(app_dir) / 'config' / 'settings.py'
 if settings_file.exists():
     content = settings_file.read_text()
     if 'CACHES =' not in content:
-        content += """
-# Dummy Cache for simple local development
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'unique-snowflake',
-    }
-}
-"""
+        content += "\n# Dummy Cache for simple local development\nCACHES = {\n    'default': {\n        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',\n        'LOCATION': 'unique-snowflake',\n    }\n}"
     settings_file.write_text(content)
     print("Configured dummy cache for local development.")
 else:
-    print("Warning: factchecking_tool/config/settings.py not found.")
+    print(f"Warning: {settings_file} not found.")
 END
     echo "--- Phase 5 Setup Complete (Simple Mode) ---"
 fi
