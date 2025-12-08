@@ -13,9 +13,8 @@ This section describes the core database schema and business logic.
     -   `User`: Extends the base Django `AbstractUser` to include fields like `bio`, `avatar`, `reputation_score`, and `is_verified_editor`.
     -   `Notification`: Stores alerts for users, triggered by events like a claim's status changing. Uses a generic foreign key to point to a variety of objects.
     -   `Tag`: Allows claims to be categorized for better filtering and discovery. Includes a `color_hex` field for UI styling.
-    -   `Claim`**: The central model, containing the title, description, status, and author of a claim.
-    -   `Evidence`**: A supporting model allowing multiple evidence URLs to be linked to a single claim.
-    -   `VerificationLog`**: An audit trail that records every status change for a claim, including the editor responsible and their notes.
+    -   `Claim`**: The central model, containing the title, description, status, and author of a claim. It also includes `tags` (a ManyToManyField to the `Tag` model), `ai_confidence_score` (a float field for AI verification), and `verification_context` (a text field for the author's explanation). The `status` field includes a `DRAFT` choice.
+    -   `Evidence`**: A supporting model allowing multiple evidence URLs to be linked to a single claim. Its `description` field is a `TextField`.    -   `VerificationLog`**: An audit trail that records every status change for a claim, including the editor responsible and their notes.
 -   **Relevant Script(s)**: `_deploy/scripts/phase2_setup.sh`
 -   **Status**: <span style="color:green">**Implemented.**</span> The models are correctly defined and created in the specified script.
 
@@ -68,3 +67,11 @@ This section describes the core database schema and business logic.
     -   **UI Trigger**: A conditional "Verify with AI" button and a `TriggerAIVerificationView` have been added to the claim detail page.
     -   **CLI Interface**: A management command, `check_claim`, has been added for manual verification from the command line.
     -   **Docker Orchestration**: `docker-compose.yml` has been updated to conditionally include `redis`, `celery_worker`, and the `ollama_sidecar` services based on configuration.
+
+---
+
+### **5. Security Hardening**
+
+-   **Description**: The application's security posture needs to be improved to match the specification in `files/security`. This includes enforcing HTTPS, setting secure cookie flags, restricting API access to authenticated users, and adding other security headers.
+-   **Relevant Script(s)**: `_deploy/src/create_settings.py`
+-   **Status**: <span style="color:red">**Not Implemented.**</span> The generated settings file is missing several critical security configurations. A detailed list of missing features can be found in `files/missing_security_features.md`.

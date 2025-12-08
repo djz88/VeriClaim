@@ -90,6 +90,7 @@ This project aims to implement a sophisticated fact-checking tool with an advanc
 - **Frontend Framework**: The project now consistently uses **Tailwind CSS**, and the base templates have been updated accordingly.
 - **API Routing**: The REST API is fully functional, and URL routing conflicts have been resolved.
 - **Branding and Styling**: The custom SVG logos, detailed modern CSS styling (from `files/css/`), and **dark theme functionality** are now **Fully Integrated** into the generated application.
+- **Security Posture**: There is a significant discrepancy between the security features outlined in `files/security` and the current implementation. Critical features like HTTPS enforcement and strict API permissions are missing. For a detailed breakdown of the gaps, please refer to `files/missing_security_features.md`.
 
 For a detailed description of the *current generated application structure*, please refer to [`structure.md`](./structure.md).
 
