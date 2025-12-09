@@ -6,29 +6,29 @@ from users.models import Notification
 @receiver(pre_save, sender=Claim)
 def store_previous_status(sender, instance, **kwargs):
     """
-    Store the original status on the instance before it's saved.
+    Store the original truthfulness_status on the instance before it's saved.
     """
     if instance.pk:
         try:
-            instance._previous_status = Claim.objects.get(pk=instance.pk).status
+            instance._previous_truthfulness_status = Claim.objects.get(pk=instance.pk).truthfulness_status
         except Claim.DoesNotExist:
-            instance._previous_status = None
+            instance._previous_truthfulness_status = None
     else:
-        instance._previous_status = None
+        instance._previous_truthfulness_status = None
 
 
 @receiver(post_save, sender=Claim)
 def create_claim_notification(sender, instance, created, **kwargs):
     """
-    Create a notification when a claim's status changes to Verified or Rejected.
+    Create a notification when a claim's truthfulness_status changes to True or False.
     """
-    if created or not hasattr(instance, '_previous_status'):
+    if created or not hasattr(instance, '_previous_truthfulness_status'):
         return
 
     # Check if the status has actually changed and is not the same as the old one
-    if instance._previous_status and instance._previous_status != instance.status:
-        if instance.status == Claim.VerificationStatus.VERIFIED:
-            verb = f"Your claim '{instance.title}' was verified."
+    if instance._previous_truthfulness_status and instance._previous_truthfulness_status != instance.truthfulness_status:
+        if instance.truthfulness_status == Claim.TruthfulnessStatus.TRUE:
+            verb = f"Your claim '{instance.title}' was verified as True."
             severity = Notification.Severity.SUCCESS
             Notification.objects.create(
                 recipient=instance.author,
@@ -36,8 +36,8 @@ def create_claim_notification(sender, instance, created, **kwargs):
                 target_object=instance,
                 severity=severity
             )
-        elif instance.status == Claim.VerificationStatus.REJECTED:
-            verb = f"Your claim '{instance.title}' was rejected."
+        elif instance.truthfulness_status == Claim.TruthfulnessStatus.FALSE:
+            verb = f"Your claim '{instance.title}' was verified as False."
             severity = Notification.Severity.DANGER
             Notification.objects.create(
                 recipient=instance.author,

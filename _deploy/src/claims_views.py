@@ -38,7 +38,7 @@ class ClaimListView(ListView):
 
     def get_queryset(self):
         # Exclude drafts from the main public list
-        queryset = super().get_queryset().exclude(status=Claim.VerificationStatus.DRAFT)
+        queryset = super().get_queryset().exclude(process_status=Claim.ProcessStatus.DRAFT)
         tag_slug = self.request.GET.get('tag')
         if tag_slug:
             queryset = queryset.filter(tags__slug=tag_slug)
@@ -76,8 +76,7 @@ class ClaimUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
 
     def test_func(self):
         claim = get_object_or_404(Claim, pk=self.kwargs['pk'])
-        # Allow editing only if user is the author and claim is a draft
-        return self.request.user == claim.author and claim.status == Claim.VerificationStatus.DRAFT
+        return self.request.user == claim.author and claim.process_status == Claim.ProcessStatus.DRAFT
 
     def get(self, request, pk):
         claim = get_object_or_404(Claim, pk=pk)
@@ -101,12 +100,13 @@ class ClaimUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
 class PublishClaimView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
         claim = get_object_or_404(Claim, pk=self.kwargs['pk'])
-        return self.request.user == claim.author and claim.status == Claim.VerificationStatus.DRAFT
+        return self.request.user == claim.author and claim.process_status == Claim.ProcessStatus.DRAFT
 
     def post(self, request, pk):
         claim = get_object_or_404(Claim, pk=pk)
         # Change status from Draft to Unverified to make it public
-        claim.status = Claim.VerificationStatus.UNVERIFIED
+        claim.process_status = Claim.ProcessStatus.UNVERIFIED
+        claim.truthfulness_status = Claim.TruthfulnessStatus.NEEDS_INFO
         claim.save()
         return redirect('claims:claim_detail', pk=claim.pk)
 
@@ -116,16 +116,28 @@ class UpdateClaimStatusView(LoginRequiredMixin, UserPassesTestMixin, View):
 
     def post(self, request, pk):
         claim = get_object_or_404(Claim, pk=pk)
-        new_status = request.POST.get('status')
-        if new_status in [Claim.VerificationStatus.VERIFIED, Claim.VerificationStatus.REJECTED]:
-            previous_status = claim.status
-            claim.status = new_status
+        new_truthfulness_str = request.POST.get('truthfulness') # Expecting 'TRUE' or 'FALSE'
+
+        new_truthfulness_status = None
+        if new_truthfulness_str == 'TRUE':
+            new_truthfulness_status = Claim.TruthfulnessStatus.TRUE
+        elif new_truthfulness_str == 'FALSE':
+            new_truthfulness_status = Claim.TruthfulnessStatus.FALSE
+        
+        if new_truthfulness_status:
+            previous_truthfulness = claim.truthfulness_status
+            previous_process_status = claim.process_status
+
+            claim.truthfulness_status = new_truthfulness_status
+            claim.process_status = Claim.ProcessStatus.VERIFIED_BY_HUMAN
             claim.save()
             VerificationLog.objects.create(
                 claim=claim,
                 editor=request.user,
-                previous_status=previous_status,
-                new_status=new_status,
+                previous_truthfulness=previous_truthfulness,
+                new_truthfulness=new_truthfulness_status,
+                previous_process_status=previous_process_status,
+                new_process_status=Claim.ProcessStatus.VERIFIED_BY_HUMAN,
                 notes="Status changed via web interface."
             )
         return redirect('claims:claim_detail', pk=claim.pk)
@@ -141,8 +153,8 @@ class TriggerAIVerificationView(LoginRequiredMixin, UserPassesTestMixin, View):
         claim = get_object_or_404(Claim, pk=pk)
         
         # Check if claim is already in a final state (optional, but good practice)
-        if claim.status in [Claim.VerificationStatus.VERIFIED, Claim.VerificationStatus.REJECTED]:
-            messages.warning(request, f"Claim '{claim.title}' is already {claim.get_status_display()}.")
+        if claim.truthfulness_status in [Claim.TruthfulnessStatus.TRUE, Claim.TruthfulnessStatus.FALSE]:
+            messages.warning(request, f"Claim '{claim.title}' is already {claim.get_truthfulness_status_display()}.")
             return redirect('claims:claim_detail', pk=claim.pk)
 
         # Trigger the Celery task
@@ -153,6 +165,12 @@ class TriggerAIVerificationView(LoginRequiredMixin, UserPassesTestMixin, View):
 class ClaimDetailView(DetailView):
     model = Claim
     template_name = 'claims/claim_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Add the verification logs, most recent first
+        context['logs'] = self.object.logs.all().order_by('-timestamp')
+        return context
 
 class IsEditorOrReadOnly(permissions.BasePermission):
     """ Custom permission: only editors can change status via API """
@@ -177,20 +195,35 @@ class ClaimViewSet(viewsets.ModelViewSet):
         claim = self.get_object()
         serializer = VerificationActionSerializer(data=request.data)
         if serializer.is_valid():
-            new_status = serializer.validated_data['status']
+            new_truthfulness_str = serializer.validated_data['truthfulness']
             notes = serializer.validated_data['notes']
+
+            new_truthfulness = None
+            if new_truthfulness_str == Claim.TruthfulnessStatus.TRUE:
+                new_truthfulness = Claim.TruthfulnessStatus.TRUE
+            elif new_truthfulness_str == Claim.TruthfulnessStatus.FALSE:
+                new_truthfulness = Claim.TruthfulnessStatus.FALSE
             
-            VerificationLog.objects.create(
-                claim=claim,
-                editor=request.user,
-                previous_status=claim.status,
-                new_status=new_status,
-                notes=f"API Verification: {notes}"
-            )
-            
-            claim.status = new_status
-            claim.save()
-            return Response({'status': 'status updated'})
+            if new_truthfulness:
+                previous_truthfulness = claim.truthfulness_status
+                previous_process_status = claim.process_status
+
+                claim.truthfulness_status = new_truthfulness
+                claim.process_status = Claim.ProcessStatus.VERIFIED_BY_HUMAN
+                claim.save()
+
+                VerificationLog.objects.create(
+                    claim=claim,
+                    editor=request.user,
+                    previous_truthfulness=previous_truthfulness,
+                    new_truthfulness=new_truthfulness,
+                    previous_process_status=previous_process_status,
+                    new_process_status=Claim.ProcessStatus.VERIFIED_BY_HUMAN,
+                    notes=f"API Verification: {notes}"
+                )
+                return Response({'status': 'status updated'})
+            else:
+                return Response({'truthfulness': 'Invalid truthfulness value provided.'}, status=status.HTTP_400_BAD_REQUEST)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

@@ -9,59 +9,78 @@ generate_secret_key() {
     python3 -c 'import random; print("".join(random.choice("abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)") for i in range(50)))'
 }
 
-# Function to safely update a key in the .env file
-update_env_var() {
-    local key=$1
-    local value=$2
-    # If the key exists, replace its line. If not, append the new line.
-    if grep -q "^${key}=" .env; then
-        # Using a pipe as a separator to avoid issues with special characters in the value
-        sed -i "/^${key}=/c\\${key}=${value}" .env
-    else
-        echo "${key}=${value}" >> .env
-    fi
-}
+
 
 # This function creates and populates the .env file, making it the source of truth.
 setup_env_file() {
     echo "--- Setting up .env configuration ---"
-    # Create a default .env file if it doesn't exist
-    if [ ! -f ".env" ]; then
-        echo "Creating default .env file..."
-        GENERATED_SECRET_KEY=$(generate_secret_key)
-        cat > .env << EOL
+    
+    # Generate a secret key if one doesn't exist in the environment
+    # This avoids overwriting an existing key if the user has set one
+    if [ -z "${SECRET_KEY}" ]; then
+        export GENERATED_SECRET_KEY=$(generate_secret_key)
+    else
+        export GENERATED_SECRET_KEY="${SECRET_KEY}"
+    fi
+    
+    # Create the .env file from scratch for every 'run' to ensure correctness
+    # for the chosen mode (Docker vs. simple)
+    cat > .env << EOL
 # --- Core Django Settings ---
 SECRET_KEY="${GENERATED_SECRET_KEY}"
 DJANGO_ENV=development
 DEBUG=True
-ALLOWED_HOSTS=127.0.0.1,localhost
-# --- Database Configuration ---
+ALLOWED_HOSTS=127.0.0.1,localhost,proxy
+EOL
+
+    # Configure environment based on the setup mode
+    if [ "$SETUP_MODE" == "DOCKER" ]; then
+        echo "Configuring .env for Docker mode..."
+        cat >> .env << EOL
+# --- Database Configuration (Docker) ---
+DB_ENGINE=django.db.backends.postgresql
+DB_NAME=claims_db
+DB_USER=postgres
+DB_PASS=postgres
+DB_HOST=db
+DB_PORT=5432
+
+# --- Redis/Celery Configuration (Docker) ---
+CACHE_URL=redis://redis:6379/1
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+EOL
+    else # Simple mode
+        echo "Configuring .env for simple mode..."
+        cat >> .env << EOL
+# --- Server Configuration (Simple) ---
+# Uncomment the line below to run on a different host/port, e.g., 0.0.0.0:8000
+# RUNSERVER_HOSTPORT=127.0.0.1:8000
+
+# --- Database Configuration (Simple) ---
 DB_ENGINE=django.db.backends.sqlite3
 DB_NAME=db.sqlite3
 DB_USER=
 DB_PASS=
 DB_HOST=
 DB_PORT=
-# --- Cache Configuration ---
+
+# --- Redis/Celery Configuration (Simple - requires manual start) ---
 CACHE_URL=locmem://
-# --- AI Agent Configuration ---
-USE_AI_AGENTS=false
-AI_PROVIDER=ollama
-GEMINI_API_KEY=
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/0
 EOL
     fi
 
-    # If variables were passed on the command line, update the .env file
-    # This makes the command line the highest authority for configuration
-    if [ -n "${USE_AI_AGENTS}" ]; then
-        update_env_var "USE_AI_AGENTS" "${USE_AI_AGENTS}"
-    fi
-    if [ -n "${AI_PROVIDER}" ]; then
-        update_env_var "AI_PROVIDER" "${AI_PROVIDER}"
-    fi
-    if [ -n "${GEMINI_API_KEY}" ]; then
-        update_env_var "GEMINI_API_KEY" "${GEMINI_API_KEY}"
-    fi
+    # Append AI agent settings, which are mode-independent
+    cat >> .env << EOL
+
+# --- AI Agent Configuration ---
+USE_AI_AGENTS=${USE_AI_AGENTS:-false}
+AI_PROVIDER=${AI_PROVIDER:-ollama}
+GEMINI_API_KEY=${GEMINI_API_KEY:-}
+EOL
+    
     echo ".env configuration is set."
 }
 
@@ -91,9 +110,25 @@ check_dependencies() {
     # List of all required commands
     REQUIRED_COMMANDS="python3 git curl tar lsof pgrep pkill"
     
-    # Add docker to the list if in docker mode
     if [ "${SETUP_MODE:-}" == "DOCKER" ]; then
         REQUIRED_COMMANDS="$REQUIRED_COMMANDS docker"
+    fi
+
+    # If using AI agents in simple mode, check for Redis.
+    if [ "$(echo "${USE_AI_AGENTS:-false}" | tr '[:upper:]' '[:lower:]')" = "true" ] && [ "${SETUP_MODE:-}" != "DOCKER" ]; then
+        if ! command_exists "redis-server"; then
+            echo "---" >&2
+            echo "Error: Redis is required for AI agents in simple mode, but 'redis-server' was not found in your PATH." >&2
+            echo "Please install Redis on your system." >&2
+            if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+                echo "On Debian/Ubuntu, try: sudo apt-get update && sudo apt-get install redis-server" >&2
+            elif [[ "$OSTYPE" == "darwin"* ]]; then
+                echo "On macOS with Homebrew, try: brew install redis" >&2
+            fi
+            echo "---" >&2
+            exit 1
+        fi
+        REQUIRED_COMMANDS="$REQUIRED_COMMANDS redis-server"
     fi
 
     MISSING_DEPS=()
@@ -103,15 +138,14 @@ check_dependencies() {
         fi
     done
 
-    # Special check for python venv
     if ! python3 -m venv -h >/dev/null 2>&1; then
         MISSING_DEPS+=("python3-venv")
     fi
 
     if [ ${#MISSING_DEPS[@]} -ne 0 ]; then
-        echo "Error: Missing system dependencies:"
+        echo "Error: Missing system dependencies:" >&2
         for dep in "${MISSING_DEPS[@]}"; do
-            echo "  - $dep"
+            echo "  - $dep" >&2
         done
         exit 1
     fi
@@ -144,6 +178,7 @@ run_scaffolding() {
 
 # Local artifacts
 .env
+Procfile
 .idea/
 .vscode/
 
@@ -152,6 +187,14 @@ __pycache__/
 /$APP_DIR/__pycache__/
 *.py[cod]
 *$py.class
+EOL
+    fi
+
+    # Create a Procfile for Honcho to use in the project root
+    if [ ! -f "Procfile" ]; then
+        cat > Procfile << EOL
+web: sh -c 'cd factchecking_tool && python manage.py runserver \$RUNSERVER_HOSTPORT'
+worker: sh -c 'cd factchecking_tool && celery -A config:celery_app worker -l INFO'
 EOL
     fi
 
@@ -164,6 +207,7 @@ django-allauth
 django-filter
 Pillow
 requests
+honcho
 EOL
 
     if [ "${SETUP_MODE:-}" == "DOCKER" ]; then
@@ -175,7 +219,7 @@ gunicorn
 EOL
     fi
 
-    if [ "${use_ai_agents_param,,}" = "true" ]; then
+    if [ "$(echo "${use_ai_agents_param}" | tr '[:upper:]' '[:lower:]')" = "true" ]; then
         cat >> requirements.txt << EOL
 celery
 redis
@@ -216,29 +260,32 @@ COMMAND="${1:-default}"
 case "$COMMAND" in
     run)
         # --- Phase 0: System Cleanup ---
-        # First, clean any previous build artifacts to ensure a fresh start.
         "$SCRIPT_PATH" clean
 
-        # --- Phase 0.5: Configuration Setup ---
-        # Now, create the .env file for this run, using command-line vars.
-        setup_env_file
-
-        # Load the .env file and export its variables for all subsequent processes.
-        set -a
-        source .env
-        set +a
-        
-        # Set setup mode for docker if specified
+        # Determine setup mode from the start
         export SETUP_MODE=""
         if [ "$2" == "--docker" ]; then
             export SETUP_MODE="DOCKER"
+        fi
+
+        # --- Phase 0.5: Configuration Setup ---
+        # This function now depends on SETUP_MODE, so it's called after it's set.
+        setup_env_file
+
+        # Load the .env file and export its variables for all subsequent processes.
+        set -a; source .env; set +a
+        
+        # --- Dependency Check ---
+        # This is called after sourcing .env so it can check for redis if needed.
+        check_dependencies
+
+        if [ "$SETUP_MODE" == "DOCKER" ]; then
             echo "Running all setup phases in Docker mode..."
         else
             echo "Running all setup phases in simple mode..."
         fi
 
         # --- Run all setup phases in the current process ---
-        # Pass the USE_AI_AGENTS value as a direct parameter to be robust.
         run_scaffolding "${USE_AI_AGENTS}"
         source "$SCRIPT_DIR/phase1_setup.sh"
         source "$SCRIPT_DIR/phase2_setup.sh"
@@ -251,19 +298,11 @@ case "$COMMAND" in
         if [ "$SETUP_MODE" == "DOCKER" ]; then
             echo "To start the Docker environment, run: docker-compose up"
         else
-            # Start local ollama if configured
-            # The environment is already loaded, so we can just check the variables
-            if [ "${USE_AI_AGENTS:-false,,}" = "true" ] && [ "${AI_PROVIDER:-}" = "ollama" ]; then
-                "$SCRIPT_PATH" ollama start
-            fi
-
-            # Load test data if LOAD_TEST_DATA is not set or is true
+            # For simple mode, load test data, run tests, then call the unified 'start' command.
             if [ -z "$LOAD_TEST_DATA" ] || [ "$LOAD_TEST_DATA" = "true" ]; then
                 "$SCRIPT_PATH" testdata
             fi
-            # Run tests before starting the server
             "$SCRIPT_PATH" test
-            # The script to run must be called from the root
             "$SCRIPT_PATH" start
         fi
         exit 0
@@ -292,8 +331,25 @@ case "$COMMAND" in
                 elif ! pgrep -f "$OLLAMA_BIN serve" > /dev/null; then
                     echo "Starting Ollama service in the background..."
                     "$OLLAMA_BIN" serve > "$OLLAMA_DIR/ollama.log" 2>&1 &
-                    sleep 5 # Give it a moment to start
-                    echo "Ollama service started."
+                    
+                    # Wait for the server to be ready
+                    echo "Waiting for Ollama server to respond..."
+                    retries=12 # 1 minute timeout (12 * 5 seconds)
+                    count=0
+                    while [ $count -lt $retries ]; do
+                        if curl -s http://localhost:11434/ > /dev/null; then
+                            echo "Ollama server is up."
+                            break
+                        fi
+                        count=$((count+1))
+                        echo "  - Retrying in 5 seconds... ($count/$retries)"
+                        sleep 5
+                    done
+
+                    if [ $count -eq $retries ]; then
+                        echo "Error: Ollama server did not start in time (1 minute timeout)." >&2
+                        exit 1
+                    fi
                 else
                     echo "Ollama service is already running."
                 fi
@@ -353,10 +409,56 @@ case "$COMMAND" in
         ;;
 
     start)
-        echo "Starting Django development server..."
-        cd "$APP_DIR"
-        source venv/bin/activate
-        python manage.py runserver
+        echo "Starting application services..."
+        
+        if [ -f .env ]; then set -a; source .env; set +a; fi
+        
+        if [ "$(echo "${USE_AI_AGENTS:-false}" | tr '[:upper:]' '[:lower:]')" = "true" ]; then
+            # --- Start AI Services (Simple Mode) ---
+            echo "Starting AI services for simple mode..."
+            # 1. Start Redis
+            if ! pgrep -f "redis-server" > /dev/null; then
+                echo "Starting Redis server in the background..."
+                redis-server --daemonize yes
+                sleep 2
+            else
+                echo "Redis server is already running."
+            fi
+            
+            # 2. Start Ollama
+            if [ "${AI_PROVIDER:-}" = "ollama" ]; then
+                "$SCRIPT_PATH" ollama start
+            fi
+
+            # 3. Start Web and Worker with Honcho
+            echo "Starting web server and Celery worker with honcho..."
+            echo "Press Ctrl+C to stop all processes."
+            source "$APP_DIR/venv/bin/activate"
+            honcho start
+        else
+            # --- Start Simple Django Server ---
+            echo "Starting Django development server..."
+            source "$APP_DIR/venv/bin/activate"
+            cd "$APP_DIR"
+            python manage.py runserver
+        fi
+        exit 0
+        ;;
+
+    stop)
+        echo "Stopping all background services..."
+        # The pkill command is a bit broad, but effective for this dev script.
+        # Stop Ollama
+        pkill -f "ollama serve" || echo "Ollama service was not running."
+        # Stop Celery and Honcho (honcho will be the parent of the celery and web processes)
+        pkill -f "honcho" || echo "Honcho was not running."
+        # Stop Redis
+        if command -v redis-cli >/dev/null 2>&1; then
+            redis-cli shutdown || echo "Redis server was already stopped."
+        else
+            pkill -f "redis-server" || echo "Redis server was not running."
+        fi
+        echo "All services stopped."
         exit 0
         ;;
 
@@ -365,7 +467,7 @@ case "$COMMAND" in
         rm -rf "$APP_DIR"
         # Other generated files at the PROJECT_DIR root
         rm -rf claims config
-        rm -f .env docker-compose.yml Dockerfile requirements.txt .gitignore
+        rm -f .env docker-compose.yml Dockerfile requirements.txt .gitignore Procfile dump.rdb
         rm -rf proxy
         rm -f database_replication_strategy.md
         

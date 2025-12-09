@@ -1,0 +1,9 @@
+django
+python-decouple
+djangorestframework
+djangorestframework-simplejwt
+django-allauth
+django-filter
+Pillow
+requests
+honcho

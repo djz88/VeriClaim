@@ -1,0 +1,18 @@
+# Generated application artifacts
+/factchecking_tool/venv/
+/factchecking_tool/db.sqlite3
+
+# Ollama installation (at project root)
+/ollama/
+
+# Local artifacts
+.env
+Procfile
+.idea/
+.vscode/
+
+# Python cache
+__pycache__/
+/factchecking_tool/__pycache__/
+*.py[cod]
+*.class

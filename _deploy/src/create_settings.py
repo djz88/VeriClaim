@@ -128,6 +128,9 @@ DATABASES = {{
         'PASSWORD': config('DB_PASS', default=''),
         'HOST': config('DB_HOST', default=''),
         'PORT': config('DB_PORT', default=''),
+        'TEST': {{
+            'NAME': ':memory:',
+        }},
     }}
 }}
 

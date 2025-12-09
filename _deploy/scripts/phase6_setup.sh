@@ -8,12 +8,15 @@ if [ -f .env ]; then
   set +a # stop automatically exporting
 fi
 
+# Ensure we are in the project root before proceeding
+cd "$PROJECT_DIR"
+
 # This script only handles the installation of a local, project-contained Ollama instance.
 # It only runs if USE_AI_AGENTS is true and AI_PROVIDER is ollama.
 if [ "${USE_AI_AGENTS,,}" = "true" ] && [ "$AI_PROVIDER" = "ollama" ]; then
     echo "--- Phase 6: Installing local Ollama ---"
     
-    OLLAMA_DIR="ollama" # Installs at the project root
+    OLLAMA_DIR="$PROJECT_DIR/ollama" # Ensures absolute path for installation
     OLLAMA_BIN="$OLLAMA_DIR/bin/ollama"
     
     mkdir -p "$OLLAMA_DIR"
@@ -21,10 +24,11 @@ if [ "${USE_AI_AGENTS,,}" = "true" ] && [ "$AI_PROVIDER" = "ollama" ]; then
     # Check if Ollama is already installed
     if [ ! -f "$OLLAMA_BIN" ]; then
         echo "Ollama not found in project. Downloading..."
+        local temp_ollama_tgz="$PROJECT_DIR/ollama.tgz"
         # The tgz archive contains bin/ and lib/ directories
-        curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz -o ollama.tgz
-        tar -zxvf ollama.tgz -C "$OLLAMA_DIR"
-        rm ollama.tgz
+        curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz -o "$temp_ollama_tgz"
+        tar -zxvf "$temp_ollama_tgz" -C "$OLLAMA_DIR"
+        rm "$temp_ollama_tgz"
         chmod +x "$OLLAMA_BIN"
         echo "Ollama installed successfully."
     else

@@ -121,12 +121,25 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
                             {{ claim.title }}
                         </p>
                         <div class="ml-2 flex-shrink-0 flex">
-                            {% if claim.status == 'VE' %}<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Verified</span>
-                            {% elif claim.status == 'RE' %}<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Rejected/False</span>
-                            {% elif claim.status == 'NI' %}<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Needs More Info</span>
-                            {% elif claim.status == 'DR' %}<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">Draft</span>
-                            {% else %}<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Unverified</span>
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            {% if claim.truthfulness_status == 'TR' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            {% elif claim.truthfulness_status == 'FA' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                            {% elif claim.truthfulness_status == 'NI' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">Needs Info</span>
                             {% endif %}
+
+                            {% if claim.process_status == 'VH' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                            {% elif claim.process_status == 'VA' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">AI Verified</span>
+                            {% elif claim.process_status == 'UN' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Unverified</span>
+                            {% elif claim.process_status == 'DR' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Draft</span>
+                            {% endif %}
+                        </div>
                         </div>
                     </div>
                     <div class="mt-2 sm:flex sm:justify-between">
@@ -218,8 +231,12 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
     <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</dt>
-                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.get_status_display }}</dd>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Truthfulness Status</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.get_truthfulness_status_display }}</dd>
+            </div>
+            <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Verification Process Status</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.get_process_status_display }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                 <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Description</dt>
@@ -246,10 +263,26 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
                     </ul>
                 </dd>
             </div>
+            <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Verification History</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
+                    <ul role="list" class="border border-gray-200 dark:border-gray-700 rounded-md divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for log in logs %}
+                        <li class="pl-3 pr-4 py-3 text-sm">
+                            <p class="font-medium text-gray-800 dark:text-gray-100">Truthfulness: '{{ log.get_new_truthfulness_display }}', Process: '{{ log.get_new_process_status_display }}' by {{ log.editor.username }}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ log.timestamp|timesince }} ago</p>
+                            <p class="mt-2 text-gray-600 dark:text-gray-300">{{ log.notes|linebreaksbr }}</p>
+                        </li>
+                        {% empty %}
+                        <li class="pl-3 pr-4 py-3 text-sm text-gray-500 dark:text-gray-400">No verification history for this claim.</li>
+                        {% endfor %}
+                    </ul>
+                </dd>
+            </div>
         </dl>
     </div>
 </div>
-{% if user.is_authenticated and user == object.author and object.status == 'DR' %}
+{% if user.is_authenticated and user == object.author and object.process_status == 'DR' %}
 <div class="mt-6 flex space-x-3">
     <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">Edit Claim</a>
     <form action="{% url 'claims:claim_publish' object.pk %}" method="post">
@@ -264,13 +297,13 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
     <div class="mt-4 flex space-x-3">
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
-            <input type="hidden" name="status" value="VE">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">Verify</button>
+            <input type="hidden" name="truthfulness" value="TRUE">
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">Verify (True)</button>
         </form>
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
-            <input type="hidden" name="status" value="RE">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">Reject</button>
+            <input type="hidden" name="truthfulness" value="FALSE">
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">Reject (False)</button>
         </form>
         {% if USE_AI_AGENTS %}
         <form action="{% url 'claims:ai_verify' object.pk %}" method="post">
@@ -337,7 +370,8 @@ EOL
 
 # Create a base template and static directories
 mkdir -p "$APP_DIR/templates"
-echo "Creating static directories for CSS and images..."
+echo "Creating static directories..."
+mkdir -p "$APP_DIR/static" # Explicitly create the base static directory
 mkdir -p "$APP_DIR/static/css"
 mkdir -p "$APP_DIR/static/img"
 echo "Copying custom styles and logos..."

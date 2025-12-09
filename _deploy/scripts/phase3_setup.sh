@@ -33,14 +33,15 @@ class EvidenceSerializer(serializers.ModelSerializer):
 class ClaimSerializer(serializers.ModelSerializer):
     author = UserSerializer(read_only=True)
     evidence = EvidenceSerializer(many=True, read_only=True)
-    status = serializers.CharField(read_only=True)
+    truthfulness_status = serializers.CharField(source='get_truthfulness_status_display', read_only=True)
+    process_status = serializers.CharField(source='get_process_status_display', read_only=True)
 
     class Meta:
         model = Claim
-        fields = ['id', 'title', 'description', 'status', 'author', 'evidence', 'created_at', 'updated_at']
+        fields = ['id', 'title', 'description', 'truthfulness_status', 'process_status', 'author', 'evidence', 'created_at', 'updated_at']
 
 class VerificationActionSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Claim.VerificationStatus.choices)
+    truthfulness = serializers.ChoiceField(choices=Claim.TruthfulnessStatus.choices)
     notes = serializers.CharField(required=True)
 EOL
 
@@ -57,11 +58,11 @@ def verify_claim_with_agent(claim, editor, new_status, notes):
     VerificationLog.objects.create(
         claim=claim,
         editor=editor,
-        previous_status=claim.status,
+        previous_status=claim.truthfulness_status,
         new_status=new_status,
         notes=f"Verification triggered by API: {notes}"
     )
-    claim.status = new_status
+    claim.truthfulness_status = new_status
     claim.save()
     return claim
 EOL

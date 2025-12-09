@@ -79,12 +79,11 @@ class Tag(models.Model):
         return self.name
 
 class Claim(models.Model):
-    class VerificationStatus(models.TextChoices):
+    class ProcessStatus(models.TextChoices):
         DRAFT = 'DR', _('Draft')
         UNVERIFIED = 'UN', _('Unverified')
-        VERIFIED = 'VE', _('Verified')
-        REJECTED = 'RE', _('Rejected/False')
-        NEEDS_INFO = 'NI', _('Needs More Info')
+        VERIFIED_BY_HUMAN = 'VH', _('Verified by Human')
+        VERIFIED_BY_AI = 'VA', _('Verified by AI')
 
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -95,10 +94,21 @@ class Claim(models.Model):
     description = models.TextField(help_text="Detailed explanation of the claim.")
     verification_context = models.TextField(help_text="Author's explanation of why the claim is true.")
 
-    status = models.CharField(
+    class TruthfulnessStatus(models.TextChoices):
+        TRUE = 'TR', _('True')
+        FALSE = 'FA', _('False')
+        NEEDS_INFO = 'NI', _('Needs More Info')
+
+    process_status = models.CharField(
         max_length=2,
-        choices=VerificationStatus.choices,
-        default=VerificationStatus.DRAFT,
+        choices=ProcessStatus.choices,
+        default=ProcessStatus.DRAFT,
+        db_index=True
+    )
+    truthfulness_status = models.CharField(
+        max_length=2,
+        choices=TruthfulnessStatus.choices,
+        default=TruthfulnessStatus.NEEDS_INFO,
         db_index=True
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name='claims')
@@ -108,7 +118,7 @@ class Claim(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.title} ({self.status})"
+        return f"{self.title} ({self.truthfulness_status} - {self.process_status})"
 
     def get_absolute_url(self):
         from django.urls import reverse
@@ -141,8 +151,10 @@ class VerificationLog(models.Model):
         on_delete=models.SET_NULL,
         null=True
     )
-    previous_status = models.CharField(max_length=2, choices=Claim.VerificationStatus.choices)
-    new_status = models.CharField(max_length=2, choices=Claim.VerificationStatus.choices)
+    previous_truthfulness = models.CharField(max_length=2, choices=Claim.TruthfulnessStatus.choices)
+    new_truthfulness = models.CharField(max_length=2, choices=Claim.TruthfulnessStatus.choices)
+    previous_process_status = models.CharField(max_length=2, choices=Claim.ProcessStatus.choices, null=True)
+    new_process_status = models.CharField(max_length=2, choices=Claim.ProcessStatus.choices, null=True)
     notes = models.TextField(help_text="Why was this status changed?")
     timestamp = models.DateTimeField(auto_now_add=True)
 EOL
@@ -211,8 +223,8 @@ class EvidenceInline(admin.TabularInline):
 class ClaimAdmin(admin.ModelAdmin):
     form = ClaimAdminForm
     inlines = [EvidenceInline]
-    list_display = ('title', 'status', 'author', 'created_at', 'ai_confidence_score')
-    list_filter = ('status', 'tags', 'created_at')
+    list_display = ('title', 'truthfulness_status', 'process_status', 'author', 'created_at', 'ai_confidence_score')
+    list_filter = ('truthfulness_status', 'process_status', 'tags', 'created_at')
     search_fields = ('title', 'author__username')
     actions = ['verify_claims', 'reject_claims', 'verify_claims_with_ai']
     
@@ -223,7 +235,7 @@ class ClaimAdmin(admin.ModelAdmin):
             'fields': ('title', 'description', 'author', 'tags')
         }),
         ('Status', {
-            'fields': ('status', 'change_reason'),
+            'fields': ('truthfulness_status', 'process_status',),
         }),
         ('Verification', {
             'fields': ('verification_context', 'ai_confidence_score'),
@@ -238,29 +250,34 @@ class ClaimAdmin(admin.ModelAdmin):
         return HttpResponseRedirect(request.get_full_path())
 
     def save_model(self, request, obj, form, change):
-        previous_status = None
+        previous_truthfulness = None
+        previous_process_status = None
         if not obj._state.adding:
             try:
                 # Get the old object to compare status
                 old_obj = Claim.objects.get(pk=obj.pk)
-                previous_status = old_obj.status
+                previous_truthfulness = old_obj.truthfulness_status
+                previous_process_status = old_obj.process_status
             except Claim.DoesNotExist:
                 pass  # Should not happen on an edit
 
         super().save_model(request, obj, form, change)
 
         # If status has changed, create a log entry
-        if previous_status and obj.status != previous_status:
+        if (previous_truthfulness and obj.truthfulness_status != previous_truthfulness) or \
+           (previous_process_status and obj.process_status != previous_process_status):
             notes = form.cleaned_data.get('change_reason', 'Status changed directly in admin.')
             VerificationLog.objects.create(
                 claim=obj,
                 editor=request.user,
-                previous_status=previous_status,
-                new_status=obj.status,
+                previous_truthfulness=previous_truthfulness,
+                new_truthfulness=obj.truthfulness_status,
+                previous_process_status=previous_process_status,
+                new_process_status=obj.process_status,
                 notes=notes
             )
 
-    def update_status(self, request, queryset, new_status):
+    def update_status(self, request, queryset, new_truthfulness_status, new_process_status):
         # This view is displayed when the action is chosen
         if 'apply' in request.POST:
             # The user has submitted the form
@@ -271,11 +288,14 @@ class ClaimAdmin(admin.ModelAdmin):
                     VerificationLog.objects.create(
                         claim=claim,
                         editor=request.user,
-                        previous_status=claim.status,
-                        new_status=new_status,
+                        previous_truthfulness=claim.truthfulness_status,
+                        new_truthfulness=new_truthfulness_status,
+                        previous_process_status=claim.process_status,
+                        new_process_status=new_process_status,
                         notes=notes
                     )
-                    claim.status = new_status
+                    claim.truthfulness_status = new_truthfulness_status
+                    claim.process_status = new_process_status
                     claim.save()
                 
                 self.message_user(request, f"Successfully updated {queryset.count()} claims.", messages.SUCCESS)
@@ -286,16 +306,17 @@ class ClaimAdmin(admin.ModelAdmin):
         return render(request, 'admin/claim_status_intermediate.html', {
             'claims': queryset,
             'form': form,
-            'status_to_set': new_status.label,
+            'truthfulness_status_to_set': new_truthfulness_status.label,
+            'process_status_to_set': new_process_status.label,
         })
 
     @admin.action(description='Verify selected claims')
     def verify_claims(self, request, queryset):
-        return self.update_status(request, queryset, Claim.VerificationStatus.VERIFIED)
+        return self.update_status(request, queryset, Claim.TruthfulnessStatus.TRUE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
     @admin.action(description='Reject selected claims')
     def reject_claims(self, request, queryset):
-        return self.update_status(request, queryset, Claim.VerificationStatus.REJECTED)
+        return self.update_status(request, queryset, Claim.TruthfulnessStatus.FALSE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
 @admin.register(Evidence)
 class EvidenceAdmin(admin.ModelAdmin):
@@ -304,8 +325,8 @@ class EvidenceAdmin(admin.ModelAdmin):
 
 @admin.register(VerificationLog)
 class VerificationLogAdmin(admin.ModelAdmin):
-    list_display = ('claim', 'editor', 'new_status', 'timestamp')
-    list_filter = ('editor', 'new_status', 'timestamp')
+    list_display = ('claim', 'editor', 'new_truthfulness', 'timestamp')
+    list_filter = ('editor', 'new_truthfulness', 'timestamp')
     search_fields = ('claim__title', 'editor__username', 'notes')
 EOL
 else
@@ -325,8 +346,8 @@ class EvidenceInline(admin.TabularInline):
 class ClaimAdmin(admin.ModelAdmin):
     form = ClaimAdminForm
     inlines = [EvidenceInline]
-    list_display = ('title', 'status', 'author', 'created_at')
-    list_filter = ('status', 'tags', 'created_at')
+    list_display = ('title', 'truthfulness_status', 'process_status', 'author', 'created_at')
+    list_filter = ('truthfulness_status', 'process_status', 'tags', 'created_at')
     search_fields = ('title', 'author__username')
     actions = ['verify_claims', 'reject_claims']
     
@@ -335,7 +356,7 @@ class ClaimAdmin(admin.ModelAdmin):
             'fields': ('title', 'description', 'author', 'tags')
         }),
         ('Status', {
-            'fields': ('status', 'change_reason'),
+            'fields': ('truthfulness_status', 'process_status',),
         }),
         ('Verification', {
             'fields': ('verification_context', 'ai_confidence_score'),
@@ -343,29 +364,34 @@ class ClaimAdmin(admin.ModelAdmin):
     )
 
     def save_model(self, request, obj, form, change):
-        previous_status = None
+        previous_truthfulness = None
+        previous_process_status = None
         if not obj._state.adding:
             try:
                 # Get the old object to compare status
                 old_obj = Claim.objects.get(pk=obj.pk)
-                previous_status = old_obj.status
+                previous_truthfulness = old_obj.truthfulness_status
+                previous_process_status = old_obj.process_status
             except Claim.DoesNotExist:
                 pass  # Should not happen on an edit
 
         super().save_model(request, obj, form, change)
 
         # If status has changed, create a log entry
-        if previous_status and obj.status != previous_status:
+        if (previous_truthfulness and obj.truthfulness_status != previous_truthfulness) or \
+           (previous_process_status and obj.process_status != previous_process_status):
             notes = form.cleaned_data.get('change_reason', 'Status changed directly in admin.')
             VerificationLog.objects.create(
                 claim=obj,
                 editor=request.user,
-                previous_status=previous_status,
-                new_status=obj.status,
+                previous_truthfulness=previous_truthfulness,
+                new_truthfulness=obj.truthfulness_status,
+                previous_process_status=previous_process_status,
+                new_process_status=obj.process_status,
                 notes=notes
             )
 
-    def update_status(self, request, queryset, new_status):
+    def update_status(self, request, queryset, new_truthfulness_status, new_process_status):
         # This view is displayed when the action is chosen
         if 'apply' in request.POST:
             # The user has submitted the form
@@ -376,11 +402,14 @@ class ClaimAdmin(admin.ModelAdmin):
                     VerificationLog.objects.create(
                         claim=claim,
                         editor=request.user,
-                        previous_status=claim.status,
-                        new_status=new_status,
+                        previous_truthfulness=claim.truthfulness_status,
+                        new_truthfulness=new_truthfulness_status,
+                        previous_process_status=claim.process_status,
+                        new_process_status=new_process_status,
                         notes=notes
                     )
-                    claim.status = new_status
+                    claim.truthfulness_status = new_truthfulness_status
+                    claim.process_status = new_process_status
                     claim.save()
                 
                 self.message_user(request, f"Successfully updated {queryset.count()} claims.", messages.SUCCESS)
@@ -391,16 +420,17 @@ class ClaimAdmin(admin.ModelAdmin):
         return render(request, 'admin/claim_status_intermediate.html', {
             'claims': queryset,
             'form': form,
-            'status_to_set': new_status.label,
+            'truthfulness_status_to_set': new_truthfulness_status.label,
+            'process_status_to_set': new_process_status.label,
         })
 
     @admin.action(description='Verify selected claims')
     def verify_claims(self, request, queryset):
-        return self.update_status(request, queryset, Claim.VerificationStatus.VERIFIED)
+        return self.update_status(request, queryset, Claim.TruthfulnessStatus.TRUE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
     @admin.action(description='Reject selected claims')
     def reject_claims(self, request, queryset):
-        return self.update_status(request, queryset, Claim.VerificationStatus.REJECTED)
+        return self.update_status(request, queryset, Claim.TruthfulnessStatus.FALSE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
 @admin.register(Evidence)
 class EvidenceAdmin(admin.ModelAdmin):
@@ -409,8 +439,8 @@ class EvidenceAdmin(admin.ModelAdmin):
 
 @admin.register(VerificationLog)
 class VerificationLogAdmin(admin.ModelAdmin):
-    list_display = ('claim', 'editor', 'new_status', 'timestamp')
-    list_filter = ('editor', 'new_status', 'timestamp')
+    list_display = ('claim', 'editor', 'new_truthfulness', 'timestamp')
+    list_filter = ('editor', 'new_truthfulness', 'timestamp')
     search_fields = ('claim__title', 'editor__username', 'notes')
 EOL
 fi
@@ -425,7 +455,7 @@ cat > "$APP_DIR/templates/admin/claim_status_intermediate.html" << EOL
 {% block content %}
 <form method="post">
     {% csrf_token %}
-    <p>You have selected the following claims to be updated to '{{ status_to_set }}'. Please provide a reason for this change below:</p>
+    <p>You have selected the following claims to be updated to '{{ truthfulness_status_to_set }}' (Truthfulness) and '{{ process_status_to_set }}' (Process). Please provide a reason for this change below:</p>
     
     <ul>
         {% for claim in claims %}

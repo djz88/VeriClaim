@@ -12,7 +12,6 @@ from unittest.mock import patch
 from django.test import override_settings
 
 
-
 class ClaimModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
@@ -25,7 +24,8 @@ class ClaimModelTest(TestCase):
         )
         self.assertEqual(claim.author, self.user)
         self.assertEqual(claim.title, 'Test Claim')
-        self.assertEqual(claim.status, Claim.VerificationStatus.DRAFT)
+        self.assertEqual(claim.process_status, Claim.ProcessStatus.DRAFT)
+
 
 class ClaimViewsTest(TestCase):
     def setUp(self):
@@ -36,7 +36,7 @@ class ClaimViewsTest(TestCase):
         self.claim.tags.add(self.tag)
 
     def test_claim_list_view(self):
-        self.claim.status = Claim.VerificationStatus.UNVERIFIED
+        self.claim.process_status = Claim.ProcessStatus.UNVERIFIED
         self.claim.save()
         response = self.client.get(reverse('claims:claim_list'))
         self.assertEqual(response.status_code, 200)
@@ -44,7 +44,7 @@ class ClaimViewsTest(TestCase):
         self.assertTemplateUsed(response, 'claims/claim_list.html')
 
     def test_claim_list_view_with_tag_filter(self):
-        self.claim.status = Claim.VerificationStatus.UNVERIFIED
+        self.claim.process_status = Claim.ProcessStatus.UNVERIFIED
         self.claim.save()
         response = self.client.get(reverse('claims:claim_list') + '?tag=politics')
         self.assertEqual(response.status_code, 200)
@@ -77,17 +77,18 @@ class ClaimViewsTest(TestCase):
             'evidence-0-description': 'evidence',
         }
         response = self.client.post(reverse('claims:claim_create'), data)
-        self.assertEqual(response.status_code, 302) # Redirect
+        self.assertEqual(response.status_code, 302)  # Redirect
         self.assertTrue(Claim.objects.filter(title='New Claim').exists())
         new_claim = Claim.objects.get(title='New Claim')
         self.assertEqual(new_claim.evidence.count(), 1)
 
     def test_update_claim_status_view(self):
         self.client.login(username='editor', password='password123')
-        response = self.client.post(reverse('claims:update_status', kwargs={'pk': self.claim.pk}), {'status': 'VE'})
+        response = self.client.post(reverse('claims:update_status', kwargs={'pk': self.claim.pk}), {'truthfulness': 'TRUE'})
         self.assertEqual(response.status_code, 302)
         self.claim.refresh_from_db()
-        self.assertEqual(self.claim.status, Claim.VerificationStatus.VERIFIED)
+        self.assertEqual(self.claim.truthfulness_status, Claim.TruthfulnessStatus.TRUE)
+        self.assertEqual(self.claim.process_status, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
     def test_search_view(self):
         response = self.client.get(reverse('search') + '?q=Test')
@@ -95,27 +96,25 @@ class ClaimViewsTest(TestCase):
         self.assertContains(response, 'Test Claim')
         self.assertTemplateUsed(response, 'claims/search_results.html')
 
+
 class NotificationSignalTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
-        self.claim = Claim.objects.create(author=self.user, title='Test Claim')
+        self.claim = Claim.objects.create(author=self.user, title='Test Claim', truthfulness_status=Claim.TruthfulnessStatus.NEEDS_INFO)
 
     def test_notification_created_on_verify(self):
-        self.claim.status = Claim.VerificationStatus.VERIFIED
+        self.claim.truthfulness_status = Claim.TruthfulnessStatus.TRUE
         self.claim.save()
-        
+
         content_type = ContentType.objects.get_for_model(Claim)
         notification_exists = Notification.objects.filter(
             recipient=self.user,
             target_object_id=self.claim.pk,
             target_content_type=content_type,
         ).exists()
-        
+
         self.assertTrue(notification_exists)
 
-
-from unittest.mock import patch
-from django.test import override_settings
 
 class AdminAndPermissionsTest(TestCase):
     def setUp(self):
@@ -124,7 +123,7 @@ class AdminAndPermissionsTest(TestCase):
         self.editor = User.objects.create_user(username='editor', password='password123', is_staff=True, is_verified_editor=True)
         change_perm = Permission.objects.get(codename='change_claim')
         self.editor.user_permissions.add(change_perm)
-        self.claim = Claim.objects.create(author=self.user, title='Admin Test Claim', status=Claim.VerificationStatus.UNVERIFIED)
+        self.claim = Claim.objects.create(author=self.user, title='Admin Test Claim', process_status=Claim.ProcessStatus.UNVERIFIED)
 
     @override_settings(USE_AI_AGENTS=True)
     def test_trigger_ai_verification_admin_action(self):
@@ -135,86 +134,88 @@ class AdminAndPermissionsTest(TestCase):
 
         with patch('claims.tasks.verify_claim_with_ai.delay') as mock_delay:
             self.client.login(username='editor', password='password123')
-            
+
             url = reverse('admin:claims_claim_changelist')
-            
+
             data = {
                 'action': 'verify_claims_with_ai',
                 '_selected_action': [str(self.claim.id)],
             }
-            
+
             response = self.client.post(url, data, follow=True)
-            
+
             self.assertEqual(response.status_code, 200)
             mock_delay.assert_called_once_with(self.claim.id)
-            
-            # Check for the message directly in the response context
+
             messages = list(response.context['messages'])
             self.assertEqual(len(messages), 1)
-            self.assertEqual(str(messages[0]), "AI verification has been queued for 1 claims.")
+            self.assertEqual(str(messages[0]), f"AI verification has been queued for 1 claims.")
 
     def test_claim_status_change_in_admin_creates_log(self):
         self.client.login(username='editor', password='password123')
-        
+
         form_data = {
             'title': 'Admin Test Claim',
             'description': 'Desc',
             'verification_context': 'Context',
             'author': self.user.id,
-            'status': Claim.VerificationStatus.VERIFIED,
+            'truthfulness_status': Claim.TruthfulnessStatus.TRUE,
+            'process_status': Claim.ProcessStatus.VERIFIED_BY_HUMAN,
             'change_reason': 'Verified by editor in admin.',
         }
 
-        # Use the admin change view
         response = self.client.post(reverse('admin:claims_claim_change', args=[self.claim.id]), data=form_data)
-        self.assertEqual(response.status_code, 302) # Redirect on success
+        self.assertEqual(response.status_code, 302)  # Redirect on success
 
         self.claim.refresh_from_db()
-        self.assertEqual(self.claim.status, Claim.VerificationStatus.VERIFIED)
-        
+        self.assertEqual(self.claim.truthfulness_status, Claim.TruthfulnessStatus.TRUE)
+        self.assertEqual(self.claim.process_status, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
+
         log_exists = VerificationLog.objects.filter(
             claim=self.claim,
-            new_status=Claim.VerificationStatus.VERIFIED,
+            new_truthfulness=Claim.TruthfulnessStatus.TRUE,
             notes='Verified by editor in admin.'
         ).exists()
         self.assertTrue(log_exists, "VerificationLog should be created when status is changed in admin")
 
     def test_non_editor_cannot_update_status(self):
         self.client.login(username='testuser', password='password123')
-        response = self.client.post(reverse('claims:update_status', kwargs={'pk': self.claim.pk}), {'status': 'VE'})
+        response = self.client.post(reverse('claims:update_status', kwargs={'pk': self.claim.pk}), {'truthfulness': 'TRUE'})
         self.assertEqual(response.status_code, 403, "Regular users should get 403 Forbidden")
 
     def test_author_cannot_edit_published_claim(self):
         self.client.login(username='testuser', password='password123')
-        self.claim.status = Claim.VerificationStatus.UNVERIFIED # No longer a draft
+        self.claim.process_status = Claim.ProcessStatus.UNVERIFIED  # No longer a draft
         self.claim.save()
-        
+
         response = self.client.get(reverse('claims:claim_edit', kwargs={'pk': self.claim.pk}))
         self.assertEqual(response.status_code, 403, "Authors should not be able to edit non-draft claims")
+
 
 class ApiTest(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
         self.editor = User.objects.create_user(username='editor', password='password123', is_verified_editor=True)
-        self.claim = Claim.objects.create(author=self.user, title='API Test Claim', status=Claim.VerificationStatus.UNVERIFIED)
+        self.claim = Claim.objects.create(author=self.user, title='API Test Claim', process_status=Claim.ProcessStatus.UNVERIFIED)
 
     def test_claim_list_api(self):
         self.client.force_authenticate(user=self.user)
         response = self.client.get(reverse('claim-list'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1) # Should return the single claim created in setUp
+        self.assertEqual(len(response.data), 1)
 
     def test_claim_verify_api(self):
         self.client.force_authenticate(user=self.editor)
         url = reverse('claim-verify', kwargs={'pk': self.claim.pk})
-        data = {'status': 'VE', 'notes': 'Verified via API'}
-        
+        data = {'truthfulness': 'TR', 'notes': 'Verified via API'}
+
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        
+
         self.claim.refresh_from_db()
-        self.assertEqual(self.claim.status, Claim.VerificationStatus.VERIFIED)
-        
+        self.assertEqual(self.claim.truthfulness_status, Claim.TruthfulnessStatus.TRUE)
+        self.assertEqual(self.claim.process_status, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
+
         log_exists = VerificationLog.objects.filter(claim=self.claim, notes='API Verification: Verified via API').exists()
         self.assertTrue(log_exists)
 
@@ -228,13 +229,11 @@ class ApiTest(APITestCase):
 
     def test_evidence_api(self):
         self.client.force_authenticate(user=self.user)
-        
-        # Test listing evidence
+
         list_url = reverse('evidence-list')
         response = self.client.get(list_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        # Test creating evidence
         create_data = {
             'claim': self.claim.pk,
             'url': 'http://evidence.com/source',

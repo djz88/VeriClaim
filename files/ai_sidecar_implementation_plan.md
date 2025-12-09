@@ -32,7 +32,7 @@ The entire AI feature is conditional and allows for different AI providers.
         *   The task will fetch the `Claim` object and read the `AI_PROVIDER` setting.
         *   **If `ollama`**: Make an HTTP request to the `ollama_sidecar` service.
         *   **If `gemini`**: Use the `google-generativeai` library to call the Gemini API with the configured API key.
-        *   The task will parse the response and update the `ai_confidence_score` and `status` fields of the claim.
+        *   The task will parse the response and update the `ai_confidence_score`, `truthfulness_status`, and `process_status` fields of the claim.
     3.  **Modify `_deploy/scripts/phase2_setup.sh`**: Copy `claims_tasks.py` into the `factchecking_tool/claims/` directory.
 
 ### Step 3: Conditionally Trigger the Task from the UI
