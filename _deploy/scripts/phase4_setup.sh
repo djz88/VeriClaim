@@ -17,7 +17,8 @@ echo "Creating forms and views for claims app..."
 cp "$(dirname "$SCRIPT_DIR")/src/claims_forms.py" "$APP_DIR/claims/forms.py"
 cp "$(dirname "$SCRIPT_DIR")/src/claims_views.py" "$APP_DIR/claims/views.py"
 
-echo "Creating views and urls for users app..."
+echo "Creating forms, views and urls for users app..."
+cp "$(dirname "$SCRIPT_DIR")/src/users_forms.py" "$APP_DIR/users/forms.py"
 cp "$(dirname "$SCRIPT_DIR")/src/users_views.py" "$APP_DIR/users/views.py"
 cp "$(dirname "$SCRIPT_DIR")/src/users_urls.py" "$APP_DIR/users/urls.py"
 
@@ -101,14 +102,31 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
         </form>
     </div>
 
-    <div class="mb-4 flex items-center space-x-2">
-        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by tag:</span>
-        <a href="{% url 'claims:claim_list' %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold {% if not request.GET.tag %} bg-indigo-600 text-white {% else %} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 {% endif %}">All Tags</a>
-        {% for tag in all_tags %}
-            <a href="{% url 'claims:claim_list' %}?tag={{ tag.slug }}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white {% if request.GET.tag == tag.slug %} ring-2 ring-offset-2 ring-indigo-500 {% endif %}" style="background-color: {{ tag.color_hex }};">
-                {{ tag.name }}
-            </a>
-        {% endfor %}
+    <!-- Filter UI -->
+    <div class="space-y-4 mb-6 p-4 bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by tag:</span>
+            <a href="?{% if request.GET.truthfulness %}truthfulness={{ request.GET.truthfulness }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold {% if not request.GET.tag %} bg-indigo-600 text-white {% else %} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 {% endif %}">All Tags</a>
+            {% for tag in all_tags %}
+                <a href="?tag={{ tag.slug }}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white {% if request.GET.tag == tag.slug %} ring-2 ring-offset-2 ring-indigo-500 {% endif %}" style="background-color: {{ tag.color_hex }};">
+                    {{ tag.name }}
+                </a>
+            {% endfor %}
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Truthfulness:</span>
+            <a href="?{% if request.GET.tag %}tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if not request.GET.truthfulness %} bg-indigo-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">All</a>
+            <a href="?truthfulness=TR{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'TR' %} bg-green-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">True</a>
+            <a href="?truthfulness=FA{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'FA' %} bg-red-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">False</a>
+            <a href="?truthfulness=NI{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'NI' %} bg-yellow-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">Needs Info</a>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Process:</span>
+            <a href="?{% if request.GET.tag %}tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if not request.GET.process %} bg-indigo-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">All</a>
+            <a href="?process=VH{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'VH' %} bg-blue-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">Human</a>
+            <a href="?process=VA{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'VA' %} bg-purple-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">AI</a>
+            <a href="?process=UN{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'UN' %} bg-gray-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">Unverified</a>
+        </div>
     </div>
 
     <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
@@ -146,7 +164,7 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
                         <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">{{ claim.description|truncatewords:20 }}</p></div>
                          <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
                             {% for tag in claim.tags.all %}
-                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full" style="background-color: {{ tag.color_hex|default:'#e5e7eb' }}; color: #111827;">{{ tag.name }}</span>
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: {{ tag.color_hex|default:'#e5e7eb' }};">{{ tag.name }}</span>
                             {% endfor %}
                             <p><time datetime="{{ claim.created_at|date:'Y-m-d' }}">{{ claim.created_at|timesince }} ago</time></p>
                         </div>
@@ -225,25 +243,29 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
 {% block content %}
 <div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
     <div class="px-4 py-5 sm:px-6">
-        <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">{{ object.title }}</h3>
-        <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Authored by {{ object.author.username }}</p>
+        <div class="flex items-center justify-between">
+            <h3 class="text-2xl leading-8 font-bold text-gray-900 dark:text-white">{{ object.title }}</h3>
+            <div class="flex items-center space-x-2">
+                {% if object.truthfulness_status == 'TR' %}
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                {% elif object.truthfulness_status == 'FA' %}
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                {% elif object.truthfulness_status == 'NI' %}
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">Needs Info</span>
+                {% endif %}
+                <span class="text-sm text-gray-500 dark:text-gray-400">({{ object.get_process_status_display }})</span>
+            </div>
+        </div>
+        <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Authored by <a href="{% url 'users:profile' object.author.username %}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">{{ object.author.username }}</a></p>
     </div>
     <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
-            <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Truthfulness Status</dt>
-                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.get_truthfulness_status_display }}</dd>
-            </div>
-            <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Verification Process Status</dt>
-                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.get_process_status_display }}</dd>
-            </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                 <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Description</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.description|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Verification Context</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Author's Context</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.verification_context|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -283,32 +305,32 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
     </div>
 </div>
 {% if user.is_authenticated and user == object.author and object.process_status == 'DR' %}
-<div class="mt-6 flex space-x-3">
-    <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">Edit Claim</a>
+<div class="mt-6 px-4 sm:px-6 flex space-x-3">
+    <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Edit Claim</a>
     <form action="{% url 'claims:claim_publish' object.pk %}" method="post">
         {% csrf_token %}
-        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Publish Claim</button>
+        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Publish Claim</button>
     </form>
 </div>
 {% endif %}
 {% if user.is_authenticated and user.is_verified_editor %}
-<div class="mt-6">
+<div class="mt-6 px-4 sm:px-6">
     <h3 class="text-lg font-medium text-gray-900 dark:text-white">Editor Actions</h3>
-    <div class="mt-4 flex space-x-3">
+    <div class="mt-4 flex flex-wrap items-center gap-3">
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
             <input type="hidden" name="truthfulness" value="TRUE">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">Verify (True)</button>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">Verify (True)</button>
         </form>
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
             <input type="hidden" name="truthfulness" value="FALSE">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">Reject (False)</button>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">Reject (False)</button>
         </form>
         {% if USE_AI_AGENTS %}
         <form action="{% url 'claims:ai_verify' object.pk %}" method="post">
             {% csrf_token %}
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">Verify with AI</button>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Verify with AI</button>
         </form>
         {% endif %}
     </div>
@@ -542,10 +564,22 @@ cat > "$APP_DIR/templates/account/signup.html" << EOL
     </div>
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div class="bg-white dark:bg-gray-800 py-8 px-4 shadow sm:rounded-lg sm:px-10">
-            <form class="signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
+            <form class="signup space-y-6" id="signup_form" method="post" action="{% url 'account_signup' %}">
                 {% csrf_token %}
-                {{ form.as_p }}
-                <button type="submit" class="w-full mt-6 flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">{% trans "Sign Up" %}</button>
+                {% if form.non_field_errors %}
+                <div class="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded relative" role="alert">
+                    {% for error in form.non_field_errors %}<span class="block sm:inline">{{ error }}</span>{% endfor %}
+                </div>
+                {% endif %}
+                {% for field in form %}
+                    <div>
+                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ field.label }}</label>
+                        <div class="mt-1">{{ field }}</div>
+                        {% for error in field.errors %}<p class="mt-2 text-sm text-red-600">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+                {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />{% endif %}
+                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">{% trans "Sign Up" %}</button>
             </form>
         </div>
     </div>

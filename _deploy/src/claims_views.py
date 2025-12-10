@@ -39,9 +39,19 @@ class ClaimListView(ListView):
     def get_queryset(self):
         # Exclude drafts from the main public list
         queryset = super().get_queryset().exclude(process_status=Claim.ProcessStatus.DRAFT)
+        
         tag_slug = self.request.GET.get('tag')
         if tag_slug:
             queryset = queryset.filter(tags__slug=tag_slug)
+        
+        truthfulness = self.request.GET.get('truthfulness')
+        if truthfulness in Claim.TruthfulnessStatus.values:
+            queryset = queryset.filter(truthfulness_status=truthfulness)
+            
+        process = self.request.GET.get('process')
+        if process in Claim.ProcessStatus.values:
+            queryset = queryset.filter(process_status=process)
+
         return queryset.order_by('-created_at')
 
 class ClaimCreateView(LoginRequiredMixin, View):

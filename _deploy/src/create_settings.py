@@ -2,57 +2,12 @@ import sys
 import os
 
 def get_settings_content(mode="simple"):
-    """
-    Generates the entire content of the settings.py file based on the setup mode.
-    """
+    # This function now prints the settings content directly to stdout.
+    # The calling script (phase1_setup.sh) redirects this output to the settings.py file.
+    # This approach avoids all the complex f-string escaping issues.
 
-    # Determine Cache and Session settings based on mode
-    if mode == "DOCKER":
-        cache_session_settings = """
-# Session & Cache (CRITICAL for Multi-Node)
-CACHES = {
-    "default": {
-        "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": config('CACHE_URL'),
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-        }
-    }
-}
-SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-SESSION_CACHE_ALIAS = "default"
-"""
-        static_settings = """
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.0/howto/static-files/
-
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-"""
-        whitenoise_middleware = "'whitenoise.middleware.WhiteNoiseMiddleware',"
-    else: # Simple mode
-        cache_session_settings = """
-# Dummy Cache for simple local development
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'unique-snowflake',
-    }
-}
-"""
-        static_settings = """
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.0/howto/static-files/
-
-STATIC_URL = 'static/'
-"""
-        whitenoise_middleware = ""
-
-
-    # The full template for settings.py, with curly braces escaped
-    settings_template = f"""
-from decouple import config
+    # --- Print Header ---
+    print("""from decouple import config
 from pathlib import Path
 import os
 
@@ -87,9 +42,14 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    {whitenoise_middleware}
-    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.security.SecurityMiddleware',""")
+
+    # --- Print Mode-Dependent Middleware ---
+    if mode == "DOCKER":
+        print("    'whitenoise.middleware.WhiteNoiseMiddleware',")
+
+    # --- Print Middleware Footer and Templates ---
+    print("""    'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -101,11 +61,11 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
-    {{
+    {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [os.path.join(BASE_DIR, 'templates')],
         'APP_DIRS': True,
-        'OPTIONS': {{
+        'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
@@ -113,33 +73,33 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'users.context_processors.global_context',
             ],
-        }},
-    }},
+        },
+    },
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
-DATABASES = {{
-    'default': {{
+DATABASES = {
+    'default': {
         'ENGINE': config('DB_ENGINE', default='django.db.backends.sqlite3'),
         'NAME': config('DB_NAME', default=BASE_DIR / 'db.sqlite3'),
         'USER': config('DB_USER', default=''),
         'PASSWORD': config('DB_PASS', default=''),
         'HOST': config('DB_HOST', default=''),
         'PORT': config('DB_PORT', default=''),
-        'TEST': {{
+        'TEST': {
             'NAME': ':memory:',
-        }},
-    }}
-}}
+        },
+    }
+}
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
-    {{'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'}},
-    {{'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'}},
-    {{'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'}},
-    {{'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'}},
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
 # Internationalization
@@ -147,13 +107,25 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
+""")
 
-{static_settings}
-
+    # --- Print Static and Media Settings ---
+    print("""
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/5.0/howto/static-files/
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+""")
 
+    if mode == "DOCKER":
+        print("""STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+""")
+
+    # --- Print Remainder of Settings ---
+    print("""
 # Media files (user uploads)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -170,9 +142,14 @@ SITE_ID = 1
 LOGIN_REDIRECT_URL = '/' # Redirect to home page (claim list) after login
 ACCOUNT_LOGOUT_ON_GET = True # Prevent CSRF on logout
 ACCOUNT_EMAIL_VERIFICATION = 'none' # No email verification for simplicity
+ACCOUNT_FORMS = {
+    'login': 'users.forms.CustomLoginForm',
+    'signup': 'users.forms.CustomSignupForm',
+}
+
 
 # REST Framework & API Security
-REST_FRAMEWORK = {{
+REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -182,21 +159,49 @@ REST_FRAMEWORK = {{
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle'
     ],
-    'DEFAULT_THROTTLE_RATES': {{
+    'DEFAULT_THROTTLE_RATES': {
         'anon': '100/day',
         'user': '1000/day',
-    }}
-}}
+    }
+}
 
 # Integration API Config (JWT)
 from datetime import timedelta
-SIMPLE_JWT = {{
+SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,
-}}
-{cache_session_settings}
+}""")
 
+    # --- Print Mode-Dependent Cache Settings ---
+    if mode == "DOCKER":
+        print("""
+# Session & Cache (CRITICAL for Multi-Node)
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": config('CACHE_URL'),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    }
+}
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "default"
+""")
+    else: # Simple mode
+        print("""
+# Dummy Cache for simple local development
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
+    }
+}
+""")
+
+    # --- Print Final Celery/AI Block ---
+    print("""
 # Celery Configuration for Asynchronous Tasks (AI Integration)
 USE_AI_AGENTS = config('USE_AI_AGENTS', default=False, cast=bool)
 if USE_AI_AGENTS:
@@ -214,10 +219,8 @@ if USE_AI_AGENTS:
     else:  # ollama
         OLLAMA_API_URL = config('OLLAMA_API_URL', default='http://localhost:11434/api/generate')
         OLLAMA_MODEL_NAME = config('OLLAMA_MODEL_NAME', default='mistral')
-
-"""
-    # Clean up empty lines from the middleware
-    return os.linesep.join([s for s in settings_template.splitlines() if s.strip()])
+""")
+    return "" # Return empty string because the function now prints directly.
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "simple"
