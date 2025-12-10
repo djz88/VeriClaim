@@ -1,0 +1,42 @@
+Based on the analysis of `PROJECT_CONTEXT.md` and the current timestamp (December 2025), here is the assessment of what was needed and what has been implemented to successfully connect **Gemini** to your `factchecking_tool`.
+
+### **Executive Summary**
+
+The project architecture supports an AI "sidecar" concept, and all previously identified gaps to "connect" Gemini successfully have been addressed. The specific Python client libraries, CLI entry point, environment injection logic, and service implementation are now in place.
+
+-----
+
+### **1. Critical Dependency Gap (Time-Sensitive)** - **Implemented**
+
+**Previously Missing:** The correct Python SDK in `requirements.txt`.
+
+  * **Status:** This has been **Implemented**. The `setup.sh` script now conditionally adds `google-genai` to `requirements.txt` if `AI_PROVIDER` is `gemini`.
+
+### **2. Missing CLI Interface (The "Connector")** - **Implemented**
+
+**Previously Missing:** A Django Management Command.
+
+  * **Status:** This has been **Implemented**. A custom management command (`_deploy/src/check_claim_command.py`) is now copied by `phase2_setup.sh`, allowing CLI checks.
+
+### **3. Configuration & Environment Injection** - **Implemented**
+
+**Previously Missing:** `GEMINI_API_KEY` propagation logic.
+
+  * **Status:** This has been **Implemented**. `_deploy/src/create_settings.py` is updated to handle `GEMINI_API_KEY` and ensure it's propagated to `settings.py`.
+
+### **4. Service Implementation (Source Logic)** - **Implemented**
+
+**Previously Missing:** The `GeminiProvider` implementation file.
+
+  * **Status:** This has been **Implemented**. The `_deploy/src/gemini_service.py` file, containing the specific `Client(api_key=...)` implementation for Gemini, is copied by `phase3_setup.sh`.
+
+-----
+
+### **Summary of Necessary Updates** - **All Implemented**
+
+| Component | Previously Missing Item | Action Required in `_deploy/` | Status |
+| :--- | :--- | :--- | :--- |
+| **Dependencies** | `google-genai` library | Add to `requirements.txt` generation in `setup.sh`. | **Implemented** |
+| **CLI** | `management/commands` | Create `_deploy/src/check_claim_command.py` and copy it in `phase2`. | **Implemented** |
+| **Config** | `GEMINI_API_KEY` | Update `create_settings.py` to handle this variable. | **Implemented** |
+| **Logic** | Service Adapter | Create `_deploy/src/gemini_service.py` using `google-genai` SDK. | **Implemented** |

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriClaim</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+      }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <style> body { font-family: 'Inter', sans-serif; } </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-200 min-h-screen flex flex-col">
+    <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <a href="/" class="flex-shrink-0 flex items-center vc-brand">
+                        <img class="vc-logo-icon" id="main-logo" src="/static/img/logo.svg" alt="VeriClaim Logo">
+                        <span class="vc-brand-text">
+                            <span class="vc-brand-text-veri">Veri</span><span class="vc-brand-text-claim">Claim</span>
+                        </span>
+                    </a>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <a href="/" class="border-indigo-500 text-gray-900 dark:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">All Claims</a>
+                        
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <button id="theme-toggle" type="button" class="text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5 mr-2">
+                        <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                        <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 00-.707-.293h-1.06a1 1 0 000 2h1.06a1 1 0 00.707-.293l.707-.707a1 1 0 00-1.414-1.414l-.707.707zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.071 5.071a1 1 0 00-1.414 0l-.707.707a1 1 0 001.414 1.414l.707-.707a1 1 0 000-1.414zm-.707 10.607a1 1 0 00.707.293h1.06a1 1 0 100-2H4.379a1 1 0 00-.707.293l-.707.707a1 1 0 001.414 1.414l.707-.707zM3 11a1 1 0 100-2H2a1 1 0 100 2h1z"></path></svg>
+                    </button>
+                    
+                        <a href="/accounts/login/" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Log in</a>
+                    
+                </div>
+            </div>
+        </div>
+    </nav>
+    <main class="flex-grow max-w-7xl w-full mx-auto py-6 sm:px-6 lg:px-8">
+        
+<div class="px-4 sm:px-0">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Latest Claims</h1>
+        <a href="/create/" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+            + New Claim
+        </a>
+    </div>
+
+    <!-- Search Form -->
+    <div class="my-4">
+        <form action="/search/" method="get" class="flex items-center space-x-2">
+            <input type="text" name="q" placeholder="Search claims..." class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" value="">
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Search</button>
+        </form>
+    </div>
+
+    <!-- Filter UI -->
+    <div class="space-y-4 mb-6 p-4 bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by tag:</span>
+            <a href="?" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold  bg-indigo-600 text-white ">All Tags</a>
+            
+                <a href="?tag=economics" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #16a085;">
+                    Economics
+                </a>
+            
+                <a href="?tag=environment" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #8e44ad;">
+                    Environment
+                </a>
+            
+                <a href="?tag=health" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #f39c12;">
+                    Health
+                </a>
+            
+                <a href="?tag=history" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #d35400;">
+                    History
+                </a>
+            
+                <a href="?tag=hoax" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #7f8c8d;">
+                    Hoax
+                </a>
+            
+                <a href="?tag=politics" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #c0392b;">
+                    Politics
+                </a>
+            
+                <a href="?tag=science" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #2980b9;">
+                    Science
+                </a>
+            
+                <a href="?tag=technology" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white " style="background-color: #27ae60;">
+                    Technology
+                </a>
+            
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Truthfulness:</span>
+            <a href="?" class="px-2 py-0.5 text-xs rounded-md  bg-indigo-500 text-white ">All</a>
+            <a href="?truthfulness=TR" class="px-2 py-0.5 text-xs rounded-md  bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 ">True</a>
+            <a href="?truthfulness=FA" class="px-2 py-0.5 text-xs rounded-md  bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 ">False</a>
+            <a href="?truthfulness=NI" class="px-2 py-0.5 text-xs rounded-md  bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 ">Needs Info</a>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Process:</span>
+            <a href="?" class="px-2 py-0.5 text-xs rounded-md  bg-indigo-500 text-white ">All</a>
+            <a href="?process=VH" class="px-2 py-0.5 text-xs rounded-md  bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 ">Human</a>
+            <a href="?process=VA" class="px-2 py-0.5 text-xs rounded-md  bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 ">AI</a>
+            <a href="?process=UN" class="px-2 py-0.5 text-xs rounded-md  bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 ">Unverified</a>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/26/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Eating almonds for breakfast improves mood by 50%.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A new study claims that regular consumption of almonds in the morning can boost mood performance, citing a 50% increase …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #2980b9;">Science</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #f39c12;">Health</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/25/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Ancient Mayan ruins discovered in Gobi desert, rewriting history.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">Archaeologists have reportedly unearthed a vast network of Mayan ruins in the Gobi desert, potentially pushing back the timeline of …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #d35400;">History</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/24/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Eating oatmeal for breakfast improves problem-solving skills by 30%.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">AI Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A new study claims that regular consumption of oatmeal in the morning can boost problem-solving skills performance, citing a 30% …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #2980b9;">Science</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #f39c12;">Health</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/23/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Viral video shows octopuses proving octopuses are sentient.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A video circulating online depicts octopuses exhibiting complex behaviors that some interpret as evidence of sentience in octopuses. Scientific community …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #2980b9;">Science</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #7f8c8d;">Hoax</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/22/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Eating blueberries for breakfast improves mood by 10%.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">AI Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A new study claims that regular consumption of blueberries in the morning can boost mood performance, citing a 10% increase …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #2980b9;">Science</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #f39c12;">Health</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/21/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            New blockchain-based technology promises capture carbon to reduce agricultural emissions by 25%.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">Needs Info</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Unverified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A startup unveils a blockchain-based technology that they claim will capture carbon and drastically cut agricultural emissions, boasting a 25% …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #27ae60;">Technology</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #8e44ad;">Environment</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/20/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            New blockchain-based technology promises enhance crop yields to reduce methane emissions by 15%.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A startup unveils a blockchain-based technology that they claim will enhance crop yields and drastically cut methane emissions, boasting a …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #27ae60;">Technology</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #8e44ad;">Environment</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/19/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Viral video shows elephants proving elephants are sentient.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A video circulating online depicts elephants exhibiting complex behaviors that some interpret as evidence of sentience in elephants. Scientific community …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #2980b9;">Science</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #7f8c8d;">Hoax</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/18/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Local government announces new single-use plastics tax to fund water treatment plants infrastructure.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">AI Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">Sources within the city council suggest a 10% tax will be levied on single-use plastics to finance urgent repairs for …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #c0392b;">Politics</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #16a085;">Economics</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+            <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
+                <a href="/17/" class="block focus:outline-none px-4 py-4 sm:px-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
+                            Eating blueberries for breakfast improves mood by 30%.
+                        </p>
+                        <div class="ml-2 flex-shrink-0 flex">
+                        <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                            
+
+                            
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">AI Verified</span>
+                            
+                        </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:flex sm:justify-between">
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">A new study claims that regular consumption of blueberries in the morning can boost mood performance, citing a 30% increase …</p></div>
+                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #2980b9;">Science</span>
+                            
+                                <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: #f39c12;">Health</span>
+                            
+                            <p><time datetime="2025-12-09">4 minutes ago</time></p>
+                        </div>
+                    </div>
+                </a>
+            </li>
+            
+        </ul>
+    </div>
+</div>
+
+    </main>
+    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-auto">
+        <div class="max-w-7xl mx-auto py-6 px-4 overflow-hidden sm:px-6 lg:px-8">
+            <p class="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">&copy; 2025 VeriClaim. Released under the GPLv3 License.</p>
+        </div>
+    </footer>
+
+    <script>
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const mainLogo = document.getElementById('main-logo');
+        const htmlElement = document.documentElement;
+
+        // Function to set the theme
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                htmlElement.classList.add('dark');
+                localStorage.theme = 'dark';
+                mainLogo.src = "/static/img/logo_dark.svg";
+                document.getElementById('theme-toggle-dark-icon').classList.remove('hidden');
+                document.getElementById('theme-toggle-light-icon').classList.add('hidden');
+            } else {
+                htmlElement.classList.remove('dark');
+                localStorage.theme = 'light';
+                mainLogo.src = "/static/img/logo.svg";
+                document.getElementById('theme-toggle-dark-icon').classList.add('hidden');
+                document.getElementById('theme-toggle-light-icon').classList.remove('hidden');
+            }
+        }
+
+        // On page load or when changing themes, retrieve item from localStorage
+        const storedTheme = localStorage.theme;
+        if (storedTheme) {
+            setTheme(storedTheme);
+        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            setTheme('dark'); // Set to dark if system preference is dark and no stored theme
+        } else {
+            setTheme('light'); // Default to light
+        }
+        
+        // Toggle theme on button click
+        themeToggleBtn.addEventListener('click', () => {
+            if (htmlElement.classList.contains('dark')) {
+                setTheme('light');
+            } else {
+                setTheme('dark');
+            }
+        });
+    </script>
+</body>
+</html>
+

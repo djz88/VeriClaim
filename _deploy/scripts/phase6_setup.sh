@@ -24,7 +24,7 @@ if [ "${USE_AI_AGENTS,,}" = "true" ] && [ "$AI_PROVIDER" = "ollama" ]; then
     # Check if Ollama is already installed
     if [ ! -f "$OLLAMA_BIN" ]; then
         echo "Ollama not found in project. Downloading..."
-        local temp_ollama_tgz="$PROJECT_DIR/ollama.tgz"
+        temp_ollama_tgz="$PROJECT_DIR/ollama.tgz"
         # The tgz archive contains bin/ and lib/ directories
         curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz -o "$temp_ollama_tgz"
         tar -zxvf "$temp_ollama_tgz" -C "$OLLAMA_DIR"

@@ -68,7 +68,7 @@ cat > "$APP_DIR/users/templates/users/user_profile.html" << EOL
                     <ul class="divide-y divide-gray-200 dark:divide-gray-700">
                         {% for claim in claims %}
                             <li class="py-2">
-                                <a href="{% url 'claims:claim_detail' claim.pk %}" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">{{ claim.title }}</a>
+                                <a href="{% url 'claims:claim_detail' claim.pk %}" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">{{ claim.statement|truncatechars:80 }}</a>
                             </li>
                         {% empty %}
                             <li class="py-2 text-gray-500 dark:text-gray-400">{{ profile.username }} has not submitted any claims yet.</li>
@@ -136,7 +136,7 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
                 <a href="{% url 'claims:claim_detail' claim.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6">
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">
-                            {{ claim.title }}
+                            {{ claim.statement|truncatechars:100 }}
                         </p>
                         <div class="ml-2 flex-shrink-0 flex">
                         <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
@@ -161,7 +161,7 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
                         </div>
                     </div>
                     <div class="mt-2 sm:flex sm:justify-between">
-                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">{{ claim.description|truncatewords:20 }}</p></div>
+                        <div class="sm:flex"><p class="flex items-center text-sm text-gray-500 dark:text-gray-400">{{ claim.statement|truncatewords:20 }}</p></div>
                          <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
                             {% for tag in claim.tags.all %}
                                 <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: {{ tag.color_hex|default:'#e5e7eb' }};">{{ tag.name }}</span>
@@ -244,7 +244,9 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
 <div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
     <div class="px-4 py-5 sm:px-6">
         <div class="flex items-center justify-between">
-            <h3 class="text-2xl leading-8 font-bold text-gray-900 dark:text-white">{{ object.title }}</h3>
+            <div class="flex-1 min-w-0">
+                <h3 class="text-2xl leading-8 font-bold text-gray-900 dark:text-white">Claim Details</h3>
+            </div>
             <div class="flex items-center space-x-2">
                 {% if object.truthfulness_status == 'TR' %}
                     <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
@@ -261,12 +263,12 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
     <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Description</dt>
-                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.description|linebreaksbr }}</dd>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Statement</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.statement|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Author's Context</dt>
-                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.verification_context|linebreaksbr }}</dd>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitter's Context</dt>
+                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.submitter_context|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                 <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Evidence</dt>
@@ -351,10 +353,10 @@ cat > "$APP_DIR/claims/templates/claims/search_results.html" << EOL
             <li class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150 ease-in-out">
                 <a href="{% url 'claims:claim_detail' claim.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6">
                     <div class="flex items-center justify-between">
-                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">{{ claim.title }}</p>
+                        <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">{{ claim.statement|truncatechars:100 }}</p>
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ claim.created_at|timesince }} ago</p>
                     </div>
-                    <div class="mt-2"><p class="text-sm text-gray-600 dark:text-gray-300">{{ claim.description|truncatewords:20 }}</p></div>
+                    <div class="mt-2"><p class="text-sm text-gray-600 dark:text-gray-300">{{ claim.statement|truncatewords:20 }}</p></div>
                 </a>
             </li>
             {% empty %}

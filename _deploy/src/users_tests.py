@@ -20,7 +20,7 @@ class UserModelTest(TestCase):
 class NotificationModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
-        self.claim = Claim.objects.create(author=self.user, title='Test Claim', description='Test Description')
+        self.claim = Claim.objects.create(author=self.user, statement='Test Claim')
 
     def test_notification_creation(self):
         notification = Notification.objects.create(
@@ -46,7 +46,7 @@ class UserProfileViewTest(TestCase):
         self.assertTemplateUsed(response, 'users/user_profile.html')
 
     def test_profile_view_context(self):
-        Claim.objects.create(author=self.user, title='Test Claim')
+        Claim.objects.create(author=self.user, statement='Test Claim')
         response = self.client.get(reverse('users:profile', kwargs={'username': 'testuser'}))
         self.assertEqual(response.context['profile'], self.user)
         self.assertEqual(len(response.context['claims']), 1)
@@ -55,7 +55,7 @@ class NotificationListViewTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
         self.client.login(username='testuser', password='password123')
-        self.claim = Claim.objects.create(author=self.user, title='Test Claim')
+        self.claim = Claim.objects.create(author=self.user, statement='Test Claim')
         Notification.objects.create(recipient=self.user, verb='A notification', target_object=self.claim)
 
     def test_notification_list_view_status_code(self):
@@ -82,7 +82,7 @@ class GlobalContextTest(TestCase):
     def test_unread_notification_count(self):
         response = self.client.get(reverse('claims:claim_list'))
         self.assertEqual(response.context['unread_notifications_count'], 0)
-        claim = Claim.objects.create(author=self.user, title='Test Claim')
+        claim = Claim.objects.create(author=self.user, statement='Test Claim')
         Notification.objects.create(recipient=self.user, verb='A notification', target_object=claim)
         response = self.client.get(reverse('claims:claim_list'))
         self.assertEqual(response.context['unread_notifications_count'], 1)

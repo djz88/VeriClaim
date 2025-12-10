@@ -28,7 +28,7 @@ def create_claim_notification(sender, instance, created, **kwargs):
     # Check if the status has actually changed and is not the same as the old one
     if instance._previous_truthfulness_status and instance._previous_truthfulness_status != instance.truthfulness_status:
         if instance.truthfulness_status == Claim.TruthfulnessStatus.TRUE:
-            verb = f"Your claim '{instance.title}' was verified as True."
+            verb = f"Your claim '{instance.statement[:50]}...' was verified as True."
             severity = Notification.Severity.SUCCESS
             Notification.objects.create(
                 recipient=instance.author,
@@ -37,7 +37,7 @@ def create_claim_notification(sender, instance, created, **kwargs):
                 severity=severity
             )
         elif instance.truthfulness_status == Claim.TruthfulnessStatus.FALSE:
-            verb = f"Your claim '{instance.title}' was verified as False."
+            verb = f"Your claim '{instance.statement[:50]}...' was verified as False."
             severity = Notification.Severity.DANGER
             Notification.objects.create(
                 recipient=instance.author,

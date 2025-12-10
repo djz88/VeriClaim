@@ -24,8 +24,8 @@ class SearchView(ListView):
         query = self.request.GET.get('q')
         if query:
             return Claim.objects.filter(
-                Q(title__icontains=query) |
-                Q(description__icontains=query) |
+                Q(statement__icontains=query) |
+                Q(submitter_context__icontains=query) |
                 Q(tags__name__icontains=query)
             ).distinct()
         return Claim.objects.none()
@@ -164,12 +164,12 @@ class TriggerAIVerificationView(LoginRequiredMixin, UserPassesTestMixin, View):
         
         # Check if claim is already in a final state (optional, but good practice)
         if claim.truthfulness_status in [Claim.TruthfulnessStatus.TRUE, Claim.TruthfulnessStatus.FALSE]:
-            messages.warning(request, f"Claim '{claim.title}' is already {claim.get_truthfulness_status_display()}.")
+            messages.warning(request, f"Claim '{claim.statement[:80]}...' is already {claim.get_truthfulness_status_display()}.")
             return redirect('claims:claim_detail', pk=claim.pk)
 
         # Trigger the Celery task
         verify_claim_with_ai.delay(claim.id)
-        messages.success(request, f"AI verification for claim '{claim.title}' has been queued.")
+        messages.success(request, f"AI verification for claim '{claim.statement[:80]}...' has been queued.")
         return redirect('claims:claim_detail', pk=claim.pk)
 
 class ClaimDetailView(DetailView):

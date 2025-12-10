@@ -19,11 +19,10 @@ class ClaimModelTest(TestCase):
     def test_claim_creation(self):
         claim = Claim.objects.create(
             author=self.user,
-            title='Test Claim',
-            description='Test Description'
+            statement='Test Claim'
         )
         self.assertEqual(claim.author, self.user)
-        self.assertEqual(claim.title, 'Test Claim')
+        self.assertEqual(claim.statement, 'Test Claim')
         self.assertEqual(claim.process_status, Claim.ProcessStatus.DRAFT)
 
 
@@ -32,7 +31,7 @@ class ClaimViewsTest(TestCase):
         self.user = User.objects.create_user(username='testuser', password='password123')
         self.editor = User.objects.create_user(username='editor', password='password123', is_verified_editor=True)
         self.tag = Tag.objects.create(name='Politics', slug='politics')
-        self.claim = Claim.objects.create(author=self.user, title='Test Claim')
+        self.claim = Claim.objects.create(author=self.user, statement='Test Claim')
         self.claim.tags.add(self.tag)
 
     def test_claim_list_view(self):
@@ -65,9 +64,8 @@ class ClaimViewsTest(TestCase):
     def test_claim_create_view_post(self):
         self.client.login(username='testuser', password='password123')
         data = {
-            'title': 'New Claim',
-            'description': 'New Description',
-            'verification_context': 'Context',
+            'statement': 'New Claim',
+            'submitter_context': 'Context',
             'tags': [self.tag.pk],
             'evidence-TOTAL_FORMS': '1',
             'evidence-INITIAL_FORMS': '0',
@@ -78,8 +76,8 @@ class ClaimViewsTest(TestCase):
         }
         response = self.client.post(reverse('claims:claim_create'), data)
         self.assertEqual(response.status_code, 302)  # Redirect
-        self.assertTrue(Claim.objects.filter(title='New Claim').exists())
-        new_claim = Claim.objects.get(title='New Claim')
+        self.assertTrue(Claim.objects.filter(statement='New Claim').exists())
+        new_claim = Claim.objects.get(statement='New Claim')
         self.assertEqual(new_claim.evidence.count(), 1)
 
     def test_update_claim_status_view(self):
@@ -100,7 +98,7 @@ class ClaimViewsTest(TestCase):
 class NotificationSignalTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
-        self.claim = Claim.objects.create(author=self.user, title='Test Claim', truthfulness_status=Claim.TruthfulnessStatus.NEEDS_INFO)
+        self.claim = Claim.objects.create(author=self.user, statement='Test Claim', truthfulness_status=Claim.TruthfulnessStatus.NEEDS_INFO)
 
     def test_notification_created_on_verify(self):
         self.claim.truthfulness_status = Claim.TruthfulnessStatus.TRUE
@@ -123,7 +121,7 @@ class AdminAndPermissionsTest(TestCase):
         self.editor = User.objects.create_user(username='editor', password='password123', is_staff=True, is_verified_editor=True)
         change_perm = Permission.objects.get(codename='change_claim')
         self.editor.user_permissions.add(change_perm)
-        self.claim = Claim.objects.create(author=self.user, title='Admin Test Claim', process_status=Claim.ProcessStatus.UNVERIFIED)
+        self.claim = Claim.objects.create(author=self.user, statement='Admin Test Claim', process_status=Claim.ProcessStatus.UNVERIFIED)
 
     @override_settings(USE_AI_AGENTS=True)
     def test_trigger_ai_verification_admin_action(self):
@@ -155,9 +153,8 @@ class AdminAndPermissionsTest(TestCase):
         self.client.login(username='editor', password='password123')
 
         form_data = {
-            'title': 'Admin Test Claim',
-            'description': 'Desc',
-            'verification_context': 'Context',
+            'statement': 'Admin Test Claim',
+            'submitter_context': 'Context',
             'author': self.user.id,
             'truthfulness_status': Claim.TruthfulnessStatus.TRUE,
             'process_status': Claim.ProcessStatus.VERIFIED_BY_HUMAN,
@@ -196,7 +193,7 @@ class ApiTest(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='password123')
         self.editor = User.objects.create_user(username='editor', password='password123', is_verified_editor=True)
-        self.claim = Claim.objects.create(author=self.user, title='API Test Claim', process_status=Claim.ProcessStatus.UNVERIFIED)
+        self.claim = Claim.objects.create(author=self.user, statement='API Test Claim', process_status=Claim.ProcessStatus.UNVERIFIED)
 
     def test_claim_list_api(self):
         self.client.force_authenticate(user=self.user)
@@ -222,10 +219,10 @@ class ApiTest(APITestCase):
     def test_claim_creation_api(self):
         self.client.force_authenticate(user=self.user)
         url = reverse('claim-list')
-        data = {'title': 'New API Claim', 'description': 'desc'}
+        data = {'statement': 'New API Claim', 'submitter_context': 'desc'}
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(Claim.objects.filter(title='New API Claim').exists())
+        self.assertTrue(Claim.objects.filter(statement='New API Claim').exists())
 
     def test_evidence_api(self):
         self.client.force_authenticate(user=self.user)

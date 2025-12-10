@@ -48,3 +48,12 @@ This document outlines the implementation plan to refactor the claim status syst
         -   For example, a claim could be displayed as: **"TRUE"** (in green) with a small person icon next to it, indicating human verification.
     2.  **Update UI Labels and Filters:**
         -   Any frontend logic, such as filters or search, that relied on the old single `status` field will be updated to use either `truthfulness_status` or `process_status` as appropriate.
+
+## Phase 4: Frontend and Core Model Refactoring (Subsequent Refactor)
+
+-   **Goal:** To improve clarity and user experience, the core `Claim` model was further refactored to consolidate the ambiguous `title` and `description` fields into a single `statement` field.
+-   **Files Modified:** `_deploy/scripts/phase2_setup.sh`, `_deploy/scripts/phase3_setup.sh`, `_deploy/scripts/phase4_setup.sh`, `_deploy/src/claims_forms.py`, `_deploy/src/claims_tasks.py`, `_deploy/src/check_claim_command.py`, `_deploy/src/claims_views.py`, `_deploy/src/claims_signals.py`, `_deploy/src/claims_tests.py`, `_deploy/src/users_tests.py`, `_deploy/src/seed_data.py`.
+
+-   **Actions:**
+    1.  **Model Update:** The `Claim` model's `title` and `description` fields were removed and replaced with a single `statement` field. The `verification_context` field was renamed to `submitter_context`.
+    2.  **Downstream Updates:** All downstream code and templates—including admin pages, forms, views, API serializers, signals, tests, and database seeding scripts—were updated to use the new `statement` and `submitter_context` fields.

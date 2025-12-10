@@ -5,11 +5,10 @@ from .models import Claim, Evidence
 class ClaimForm(forms.ModelForm):
     class Meta:
         model = Claim
-        fields = ['title', 'description', 'verification_context', 'tags']
+        fields = ['statement', 'submitter_context', 'tags']
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-control'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'verification_context': forms.Textarea(attrs={'class': 'form-control', 'rows': 5}),
+            'statement': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'submitter_context': forms.Textarea(attrs={'class': 'form-control', 'rows': 5}),
             'tags': forms.SelectMultiple(attrs={'class': 'form-control'}),
         }
 

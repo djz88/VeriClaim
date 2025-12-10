@@ -55,9 +55,8 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
     claims_data = [
         {
             'author': users['john'],
-            'title': 'The sky appears blue due to a phenomenon called Rayleigh scattering.',
-            'description': 'The blue color of the sky is a result of the scattering of sunlight by the Earth\'s atmosphere. This scattering, called Rayleigh scattering, is more effective at short wavelengths (the blue and violet end of the visible spectrum).',
-            'verification_context': 'This is a foundational concept in physics and optics, widely taught in schools. My sources are encyclopedic and educational websites that confirm this principle.',
+            'statement': 'The sky appears blue due to a phenomenon called Rayleigh scattering. The blue color of the sky is a result of the scattering of sunlight by the Earth\'s atmosphere. This scattering, called Rayleigh scattering, is more effective at short wavelengths (the blue and violet end of the visible spectrum).',
+            'submitter_context': 'This is a foundational concept in physics and optics, widely taught in schools. My sources are encyclopedic and educational websites that confirm this principle.',
             'truthfulness_status': Claim.TruthfulnessStatus.TRUE,
             'process_status': Claim.ProcessStatus.VERIFIED_BY_HUMAN,
             'evidence': [
@@ -74,9 +73,8 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
         },
         {
             'author': users['sara'],
-            'title': 'The Great Wall of China is the only man-made object visible from the moon.',
-            'description': 'A persistent myth claims that astronauts can see the Great Wall of China from the moon with the naked eye.',
-            'verification_context': 'This is a very common myth, but I\'ve seen multiple astronauts debunk it. It\'s just too narrow to be seen from that distance.',
+            'statement': 'The Great Wall of China is the only man-made object visible from the moon. A persistent myth claims that astronauts can see the Great Wall of China from the moon with the naked eye.',
+            'submitter_context': 'This is a very common myth, but I\'ve seen multiple astronauts debunk it. It\'s just too narrow to be seen from that distance.',
             'truthfulness_status': Claim.TruthfulnessStatus.FALSE,
             'process_status': Claim.ProcessStatus.VERIFIED_BY_AI,
             'evidence': [
@@ -93,9 +91,8 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
         },
         {
             'author': users['sara'],
-            'title': 'A new "Quantum" CPU has achieved a 1000% performance increase in consumer applications.',
-            'description': 'A recent tech presentation showcased a new processor with alleged "quantum-entangled cores" that dramatically speeds up everyday tasks like web browsing and gaming.',
-            'verification_context': 'The claim seems extraordinary. The only source is the company\'s own marketing presentation. It requires independent benchmarks and verification from third-party reviewers.',
+            'statement': 'A new "Quantum" CPU has achieved a 1000% performance increase in consumer applications. A recent tech presentation showcased a new processor with alleged "quantum-entangled cores" that dramatically speeds up everyday tasks like web browsing and gaming.',
+            'submitter_context': 'The claim seems extraordinary. The only source is the company\'s own marketing presentation. It requires independent benchmarks and verification from third-party reviewers.',
             'truthfulness_status': Claim.TruthfulnessStatus.NEEDS_INFO,
             'process_status': Claim.ProcessStatus.UNVERIFIED,
             'evidence': [
@@ -105,9 +102,8 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
         },
         {
             'author': users['lisa'],
-            'title': 'The Declaration of Independence was signed on July 4, 1776.',
-            'description': 'A common belief is that the Declaration of Independence was signed by the majority of delegates on the day it was adopted.',
-            'verification_context': 'While the document was adopted on July 4th, the famous engrossed copy was not signed by most delegates until nearly a month later, on August 2, 1776.',
+            'statement': 'The Declaration of Independence was signed on July 4, 1776. A common belief is that the Declaration of Independence was signed by the majority of delegates on the day it was adopted.',
+            'submitter_context': 'While the document was adopted on July 4th, the famous engrossed copy was not signed by most delegates until nearly a month later, on August 2, 1776.',
             'truthfulness_status': Claim.TruthfulnessStatus.FALSE,
             'process_status': Claim.ProcessStatus.VERIFIED_BY_HUMAN,
             'evidence': [
@@ -123,9 +119,8 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
         },
         {
             'author': users['peter'],
-            'title': 'Organic farming alone can sustainably feed the global population.',
-            'description': 'A draft claim exploring whether a worldwide switch to purely organic agriculture is a viable solution for global food security.',
-            'verification_context': 'This is a complex topic with many differing expert opinions. I am still gathering sources on crop yields, land use, and economic feasibility. It is not ready for review.',
+            'statement': 'Organic farming alone can sustainably feed the global population. A draft claim exploring whether a worldwide switch to purely organic agriculture is a viable solution for global food security.',
+            'submitter_context': 'This is a complex topic with many differing expert opinions. I am still gathering sources on crop yields, land use, and economic feasibility. It is not ready for review.',
             'truthfulness_status': Claim.TruthfulnessStatus.NEEDS_INFO,
             'process_status': Claim.ProcessStatus.DRAFT,
             'evidence': [],
@@ -133,9 +128,8 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
         },
         {
             'author': users['test_contributor'],
-            'title': 'The Earth is flat and the moon is a hologram.',
-            'description': 'This claim asserts that the Earth is not a sphere but a flat disc, and the moon is merely a holographic projection. This is a common conspiracy theory used for testing purposes.',
-            'verification_context': 'This claim is designed to test notification and logging systems. It should be easily rejected.',
+            'statement': 'The Earth is flat and the moon is a hologram. This claim asserts that the Earth is not a sphere but a flat disc, and the moon is merely a holographic projection. This is a common conspiracy theory used for testing purposes.',
+            'submitter_context': 'This claim is designed to test notification and logging systems. It should be easily rejected.',
             'truthfulness_status': Claim.TruthfulnessStatus.FALSE,
             'process_status': Claim.ProcessStatus.VERIFIED_BY_HUMAN,
             'evidence': [
@@ -175,7 +169,7 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
             )
             Notification.objects.create(
                 recipient=claim.author,
-                verb=f"Your claim '{claim.title[:30]}...' was reviewed",
+                verb=f"Your claim '{claim.statement[:30]}...' was reviewed",
                 target_object=claim
             )
 
@@ -183,39 +177,34 @@ def create_procedural_claims(Claim, users, tags, VerificationLog):
     """Generates a larger number of randomized, more realistic claims to populate the database."""
     print("Generating a large number of procedural claims...")
     
-    # Templates with explicit keys to map fillers to {} placeholders in order
+    # Templates now generate a single 'statement'.
     claim_templates = [
         {
-            "title": "Eating {} for breakfast improves {} by {}%.",
-            "desc": "A new study claims that regular consumption of {} in the morning can boost {} performance, citing a {}% increase in participants.",
+            "statement_template": "Eating {} for breakfast improves {} by {}%. A new study claims that regular consumption of {} in the morning can boost {} performance, citing a {}% increase in participants.",
             "context": "The study was published in a lesser-known journal. Further peer review and replication are needed to confirm these findings.",
             "tags_keys": ['health', 'science'],
             "keys": ["food", "cognitive_trait", "percentage"]
         },
         {
-            "title": "Local government announces new {} tax to fund {} infrastructure.",
-            "desc": "Sources within the city council suggest a {}% tax will be levied on {} to finance urgent repairs for {}. Details are still emerging.",
+            "statement_template": "Local government announces new {} tax to fund {} infrastructure. Sources within the city council suggest a {}% tax will be levied on {} to finance urgent repairs for {}.",
             "context": "Rumors are circulating, but no official announcement has been made. The public is awaiting clarification.",
             "tags_keys": ['politics', 'economics'],
-            "keys": ["tax_subject", "infrastructure"] 
+            "keys": ["tax_subject", "infrastructure", "percentage"] 
         },
         {
-            "title": "Viral video shows {} proving {} are sentient.",
-            "desc": "A video circulating online depicts {} exhibiting complex behaviors that some interpret as evidence of sentience in {}. Scientific community remains skeptical.",
+            "statement_template": "Viral video shows {} proving {} are sentient. A video circulating online depicts {} exhibiting complex behaviors that some interpret as evidence of sentience in {}.",
             "context": "The video lacks scientific controls and could be misinterpreted. Animal behaviorists are investigating.",
             "tags_keys": ['science', 'hoax'],
-            "keys": ["animal", "animal"]  # FIXED: Two keys provided for two placeholders in title
+            "keys": ["animal"]
         },
         {
-            "title": "Ancient {} ruins discovered in {} desert, rewriting history.",
-            "desc": "Archaeologists have reportedly unearthed a vast network of {} ruins in the {} desert, potentially pushing back the timeline of human civilization in the region.",
+            "statement_template": "Ancient {} ruins discovered in {} desert, rewriting history. Archaeologists have reportedly unearthed a vast network of {} ruins in the {} desert, potentially pushing back the timeline of human civilization in the region.",
             "context": "Excavation is in early stages. While promising, claims of 'rewriting history' are premature until full analysis.",
             "tags_keys": ['history'],
             "keys": ["ancient_civilization", "geographic_feature"]
         },
         {
-            "title": "New {} technology promises {} to reduce {} emissions by {}%.",
-            "desc": "A startup unveils a {} technology that they claim will {} and drastically cut {} emissions, boasting a {}% reduction over current methods.",
+            "statement_template": "New {} technology promises {} to reduce {} emissions by {}%. A startup unveils a {} technology that they claim will {} and drastically cut {} emissions, boasting a {}% reduction over current methods.",
             "context": "The technology is still in prototype phase. Independent validation of its efficiency and scalability is required.",
             "tags_keys": ['technology', 'environment'],
             "keys": ["tech_type", "action", "emission_type", "percentage"]
@@ -244,26 +233,21 @@ def create_procedural_claims(Claim, users, tags, VerificationLog):
         # Select fillers
         values_map = {k: random.choice(fillers[k]) for k in template['keys']}
         
-        # Arguments for title format
-        title_args = [values_map[k] for k in template['keys']]
-        title = template["title"].format(*title_args)
-        
-        # Manually map arguments for description based on the specific template logic
-        desc_args = []
+        # Manually map arguments for statement format based on the specific template logic
+        statement_args = []
         if "food" in template['keys']:
-             desc_args = [values_map['food'], values_map['cognitive_trait'], values_map['percentage']]
+             statement_args = [values_map['food'], values_map['cognitive_trait'], values_map['percentage'], values_map['food'], values_map['cognitive_trait'], values_map['percentage']]
         elif "tax_subject" in template['keys']:
-             p_val = random.choice(fillers['percentage'])
-             desc_args = [p_val, values_map['tax_subject'], values_map['infrastructure']]
+             statement_args = [values_map['tax_subject'], values_map['infrastructure'], values_map['percentage'], values_map['tax_subject'], values_map['infrastructure']]
         elif "animal" in template['keys']:
-             desc_args = [values_map['animal'], values_map['animal']]
+             statement_args = [values_map['animal'], values_map['animal'], values_map['animal'], values_map['animal']]
         elif "ancient_civilization" in template['keys']:
-             desc_args = [values_map['ancient_civilization'], values_map['geographic_feature']]
+             statement_args = [values_map['ancient_civilization'], values_map['geographic_feature'], values_map['ancient_civilization'], values_map['geographic_feature']]
         elif "tech_type" in template['keys']:
-             desc_args = [values_map['tech_type'], values_map['action'], values_map['emission_type'], values_map['percentage']]
+             statement_args = [values_map['tech_type'], values_map['action'], values_map['emission_type'], values_map['percentage'], values_map['tech_type'], values_map['action'], values_map['emission_type'], values_map['percentage']]
 
-        description = template["desc"].format(*desc_args)
-        verification_context = template["context"]
+        statement = template["statement_template"].format(*statement_args)
+        submitter_context = template["context"]
 
         author = random.choice(user_list)
         
@@ -283,9 +267,8 @@ def create_procedural_claims(Claim, users, tags, VerificationLog):
 
         claim = Claim.objects.create(
             author=author,
-            title=title[:255],
-            description=description,
-            verification_context=verification_context,
+            statement=statement,
+            submitter_context=submitter_context,
             truthfulness_status=truthfulness,
             process_status=process
         )

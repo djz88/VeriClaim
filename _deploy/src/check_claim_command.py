@@ -19,13 +19,12 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Verifying claim: '{claim_text}' using AI provider: {provider}")
 
-        prompt = (
-            f"Analyze the following claim and provide a verification status (VERIFIED, REJECTED, NEEDS_INFO) "
-            f"and a confidence score (0.0-1.0). Also provide a brief explanation.\n\n"
-            f"Claim: {claim_text}\n\n"
-            f"Respond in JSON format like so: "
-            f'{{"status": "VERIFIED", "confidence": 0.9, "explanation": "..."}}'
+        # Replicate the system/user prompt structure from the main app
+        system_prompt = (
+            "You are a fact-checking AI. Respond ONLY with a single, valid JSON object containing 'status', 'confidence', and 'explanation'. "
+            "DO NOT write code or conversational text."
         )
+        user_prompt = f"Analyze the following claim:\n\nClaim: {claim_text}"
 
         ai_response = None
         try:
@@ -33,8 +32,10 @@ class Command(BaseCommand):
                 if not settings.GEMINI_API_KEY:
                     self.stderr.write(self.style.ERROR("GEMINI_API_KEY is not set in your environment."))
                     return
+                
                 from claims import gemini_service # Moved import here
-                ai_response = gemini_service.get_gemini_verification(prompt)
+                combined_prompt = f"{system_prompt}\n{user_prompt}"
+                ai_response = gemini_service.get_gemini_verification(combined_prompt)
             
             elif provider == 'ollama':
                 import requests # Moved import here
@@ -42,14 +43,30 @@ class Command(BaseCommand):
                 headers = {'Content-Type': 'application/json'}
                 data = {
                     "model": settings.OLLAMA_MODEL_NAME,
-                    "prompt": prompt,
+                    "system": system_prompt,
+                    "prompt": user_prompt,
                     "stream": False
                 }
                 response = requests.post(settings.OLLAMA_API_URL, headers=headers, json=data, timeout=120)
                 response.raise_for_status()
                 ollama_data = response.json()
-                ai_response_str = ollama_data.get('response', '{}')
-                ai_response = json.loads(ai_response_str)
+                raw_response_str = ollama_data.get('response')
+
+                if not raw_response_str or not raw_response_str.strip():
+                    raise ValueError("AI returned an empty or whitespace-only response.")
+
+                # Attempt to extract a JSON object from the potentially messy string
+                json_str = ""
+                try:
+                    start_index = raw_response_str.find('{')
+                    end_index = raw_response_str.rfind('}')
+                    if start_index != -1 and end_index != -1 and end_index > start_index:
+                        json_str = raw_response_str[start_index:end_index+1]
+                        ai_response = json.loads(json_str)
+                    else:
+                        raise ValueError(f"Could not find a valid JSON object in the AI's response. Full response: '{raw_response_str}'")
+                except json.JSONDecodeError as e:
+                    raise ValueError(f"Failed to decode extracted JSON. Content was: '{json_str}'") from e
             
             else:
                 self.stderr.write(self.style.ERROR(f"Provider '{provider}' is not supported."))

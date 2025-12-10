@@ -13,39 +13,7 @@ def verify_claim_with_ai(claim_id):
         print(f"Claim with ID {claim_id} not found.")
         return
 
-    print(f"AI verification started for Claim ID: {claim.id} - '{claim.title}' using provider: {settings.AI_PROVIDER}")
-
-    # Define the system prompt with instructions and examples
-    system_prompt = (
-        "You are a meticulous and skeptical fact-checking AI. Your purpose is to critically evaluate claims and respond ONLY with a single, valid JSON object. "
-        "DO NOT write code, conversational text, or anything other than the single JSON object.\n\n"
-        "You must categorize claims based on the following strict definitions:\n"
-        "- **VERIFIED**: For claims that are factually accurate and supported by a strong consensus in verifiable, established public knowledge.\n"
-        "- **REJECTED**: For claims that are factually inaccurate and clearly contradicted by established public knowledge.\n"
-        "- **NEEDS_INFO**: For claims that are ambiguous, subjective, open to interpretation, or part of an ongoing debate.\n\n"
-        "--- EXAMPLE 1 (TRUE CLAIM) ---\n"
-        "Claim: Earth is the third planet from the Sun\n"
-        "Your JSON Response: {\"status\": \"VERIFIED\", \"confidence\": 1.0, \"explanation\": \"This is a well-established astronomical fact.\"}\n"
-        "--- END EXAMPLE 1 ---\n\n"
-        "--- EXAMPLE 2 (FALSE CLAIM) ---\n"
-        "Claim: World Population is 8 Million\n"
-        "Your JSON Response: {\"status\": \"REJECTED\", \"confidence\": 1.0, \"explanation\": \"The claim is factually incorrect. The world population is over 8 billion.\"}\n"
-        "--- END EXAMPLE 2 ---\n\n"
-        "--- EXAMPLE 3 (AMBIGUOUS CLAIM) ---\n"
-        "Claim: A viral video proves crows are sentient\n"
-        "Your JSON Response: {\"status\": \"NEEDS_INFO\", \"confidence\": 0.8, \"explanation\": \"Scientific 'proof' of sentience is complex and a matter of ongoing debate.\"}\n"
-        "--- END EXAMPLE 3 ---"
-    )
-
-    # Define the user prompt with the specific claim to be analyzed
-    user_prompt = (
-        "Now, critically analyze the new claim below using the same rigorous process and respond in the required JSON format.\n\n"
-        "**Claim to Analyze**\n"
-        f"Title: {claim.title}\n"
-        f"Description: {claim.description}\n"
-        f"Context provided by author: {claim.verification_context}\n\n"
-        "Your JSON response:"
-    )
+    print(f"AI verification started for Claim ID: {claim.id} - '{claim.statement[:100]}' using provider: {settings.AI_PROVIDER}")
 
     # Store original statuses to revert on failure
     previous_truthfulness = claim.truthfulness_status
@@ -54,23 +22,99 @@ def verify_claim_with_ai(claim_id):
     try:
         ai_response = None
         if settings.AI_PROVIDER == 'gemini':
-            from . import gemini_service
-            # For Gemini, combine the prompts as it doesn't have a dedicated 'system' parameter in the same way
+            # Gemini is generally capable, so we use the detailed prompt.
+            system_prompt = (
+                "You are a meticulous and skeptical fact-checking AI. Your purpose is to critically evaluate claims and respond ONLY with a single, valid JSON object. "
+                "DO NOT write code, conversational text, or anything other than the single JSON object.\n\n"
+                "You must categorize claims based on the following strict definitions:\n"
+                "- **VERIFIED**: For claims that are factually accurate and supported by a strong consensus in verifiable, established public knowledge.\n"
+                "- **REJECTED**: For claims that are factually inaccurate and clearly contradicted by established public knowledge.\n"
+                "- **NEEDS_INFO**: For claims that are ambiguous, subjective, open to interpretation, or part of an ongoing debate.\n\n"
+                "--- EXAMPLE 1 (TRUE CLAIM) ---\n"
+                "Claim: Earth is the third planet from the Sun\n"
+                "Your JSON Response: {\"status\": \"VERIFIED\", \"confidence\": 1.0, \"explanation\": \"This is a well-established astronomical fact.\"}\n"
+                "--- END EXAMPLE 1 ---\n\n"
+                "--- EXAMPLE 2 (FALSE CLAIM) ---\n"
+                "Claim: World Population is 8 Million\n"
+                "Your JSON Response: {\"status\": \"REJECTED\", \"confidence\": 1.0, \"explanation\": \"The claim is factually incorrect. The world population is over 8 billion.\"}\n"
+                "--- END EXAMPLE 2 ---\n\n"
+                "--- EXAMPLE 3 (AMBIGUOUS CLAIM) ---\n"
+                "Claim: A viral video proves crows are sentient\n"
+                "Your JSON Response: {\"status\": \"NEEDS_INFO\", \"confidence\": 0.8, \"explanation\": \"Scientific 'proof' of sentience is complex and a matter of ongoing debate.\"}\n"
+                "--- END EXAMPLE 3 ---"
+            )
+            user_prompt = (
+                "Now, critically analyze the new claim below using the same rigorous process and respond in the required JSON format.\n\n"
+                "**Claim to Analyze**\n"
+                f"Statement: {claim.statement}\n"
+                f"Submitter's Context: {claim.submitter_context}\n\n"
+                "Your JSON response:"
+            )
             combined_prompt = f"{system_prompt}\n\n{user_prompt}"
+
+            from . import gemini_service
             ai_response = gemini_service.get_gemini_verification(combined_prompt)
-        else:  # Default to ollama
+        
+        else:  # Default to ollama, with model-aware prompting
             headers = {'Content-Type': 'application/json'}
-            data = {
-                "model": settings.OLLAMA_MODEL_NAME,
-                "system": system_prompt,
-                "prompt": user_prompt,
-                "stream": False
-            }
+            
+            # --- Adaptive Prompting Logic ---
+            # Use a simpler prompt for less capable models.
+            if "smollm" in settings.OLLAMA_MODEL_NAME:
+                print(f"Using simple prompt for model: {settings.OLLAMA_MODEL_NAME}")
+                simple_prompt = (
+                    "You are a fact-checker. Analyze the following claim. "
+                    "Respond ONLY with a single JSON object with three keys: 'status', 'confidence', and 'explanation'.\n"
+                    "The 'status' must be one of: VERIFIED, REJECTED, or NEEDS_INFO.\n"
+                    "The 'confidence' must be a number between 0.0 and 1.0.\n\n"
+                    f"Claim to analyze: {claim.statement}\n"
+                    f"Context from submitter: {claim.submitter_context}"
+                )
+                data = {
+                    "model": settings.OLLAMA_MODEL_NAME,
+                    "prompt": simple_prompt,
+                    "stream": False
+                }
+            else: # Use the advanced prompt for more capable models like mistral
+                print(f"Using advanced system prompt for model: {settings.OLLAMA_MODEL_NAME}")
+                system_prompt = (
+                    "You are a meticulous and skeptical fact-checking AI. Your purpose is to critically evaluate claims and respond ONLY with a single, valid JSON object. "
+                    "DO NOT write code, conversational text, or anything other than the single JSON object.\n\n"
+                    "You must categorize claims based on the following strict definitions:\n"
+                    "- **VERIFIED**: For claims that are factually accurate and supported by a strong consensus in verifiable, established public knowledge.\n"
+                    "- **REJECTED**: For claims that are factually inaccurate and clearly contradicted by established public knowledge.\n"
+                    "- **NEEDS_INFO**: For claims that are ambiguous, subjective, open to interpretation, or part of an ongoing debate.\n\n"
+                    "--- EXAMPLE 1 (TRUE CLAIM) ---\n"
+                    "Claim: Earth is the third planet from the Sun\n"
+                    "Your JSON Response: {\"status\": \"VERIFIED\", \"confidence\": 1.0, \"explanation\": \"This is a well-established astronomical fact.\"}\n"
+                    "--- END EXAMPLE 1 ---\n\n"
+                    "--- EXAMPLE 2 (FALSE CLAIM) ---\n"
+                    "Claim: World Population is 8 Million\n"
+                    "Your JSON Response: {\"status\": \"REJECTED\", \"confidence\": 1.0, \"explanation\": \"The claim is factually incorrect. The world population is over 8 billion.\"}\n"
+                    "--- END EXAMPLE 2 ---\n\n"
+                    "--- EXAMPLE 3 (AMBIGUOUS CLAIM) ---\n"
+                    "Claim: A viral video proves crows are sentient\n"
+                    "Your JSON Response: {\"status\": \"NEEDS_INFO\", \"confidence\": 0.8, \"explanation\": \"Scientific 'proof' of sentience is complex and a matter of ongoing debate.\"}\n"
+                    "--- END EXAMPLE 3 ---"
+                )
+                user_prompt = (
+                    "Now, critically analyze the new claim below using the same rigorous process and respond in the required JSON format.\n\n"
+                    "**Claim to Analyze**\n"
+                    f"Statement: {claim.statement}\n"
+                    f"Submitter's Context: {claim.submitter_context}\n\n"
+                    "Your JSON response:"
+                )
+                data = {
+                    "model": settings.OLLAMA_MODEL_NAME,
+                    "system": system_prompt,
+                    "prompt": user_prompt,
+                    "stream": False
+                }
+            
             response = requests.post(settings.OLLAMA_API_URL, headers=headers, json=data, timeout=120)
             response.raise_for_status()
 
             ollama_data = response.json()
-            # The actual JSON content from the model is in the 'response' key
             raw_response_str = ollama_data.get('response')
 
             if not raw_response_str or not raw_response_str.strip():

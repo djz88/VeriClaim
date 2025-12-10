@@ -90,9 +90,8 @@ class Claim(models.Model):
         on_delete=models.CASCADE,
         related_name='claims'
     )
-    title = models.CharField(max_length=255)
-    description = models.TextField(help_text="Detailed explanation of the claim.")
-    verification_context = models.TextField(help_text="Author's explanation of why the claim is true.")
+    statement = models.TextField(help_text="The assertion or statement to be fact-checked.")
+    submitter_context = models.TextField(blank=True, help_text="Provide any context, reasoning, or background to support your claim.")
 
     class TruthfulnessStatus(models.TextChoices):
         TRUE = 'TR', _('True')
@@ -118,7 +117,7 @@ class Claim(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.title} ({self.truthfulness_status} - {self.process_status})"
+        return f"{self.statement} ({self.truthfulness_status} - {self.process_status})"
 
     def get_absolute_url(self):
         from django.urls import reverse
@@ -223,22 +222,22 @@ class EvidenceInline(admin.TabularInline):
 class ClaimAdmin(admin.ModelAdmin):
     form = ClaimAdminForm
     inlines = [EvidenceInline]
-    list_display = ('title', 'truthfulness_status', 'process_status', 'author', 'created_at', 'ai_confidence_score')
+    list_display = ('statement', 'truthfulness_status', 'process_status', 'author', 'created_at', 'ai_confidence_score')
     list_filter = ('truthfulness_status', 'process_status', 'tags', 'created_at')
-    search_fields = ('title', 'author__username')
+    search_fields = ('statement', 'author__username')
     actions = ['verify_claims', 'reject_claims', 'verify_claims_with_ai']
     
     readonly_fields = ('ai_confidence_score',)
     
     fieldsets = (
         (None, {
-            'fields': ('title', 'description', 'author', 'tags')
+            'fields': ('statement', 'author', 'tags')
         }),
         ('Status', {
             'fields': ('truthfulness_status', 'process_status',),
         }),
         ('Verification', {
-            'fields': ('verification_context', 'ai_confidence_score'),
+            'fields': ('submitter_context', 'ai_confidence_score'),
         }),
     )
 
@@ -327,7 +326,7 @@ class EvidenceAdmin(admin.ModelAdmin):
 class VerificationLogAdmin(admin.ModelAdmin):
     list_display = ('claim', 'editor', 'new_truthfulness', 'timestamp')
     list_filter = ('editor', 'new_truthfulness', 'timestamp')
-    search_fields = ('claim__title', 'editor__username', 'notes')
+    search_fields = ('claim__statement', 'editor__username', 'notes')
 EOL
 else
   # Original Admin without AI features
@@ -346,20 +345,20 @@ class EvidenceInline(admin.TabularInline):
 class ClaimAdmin(admin.ModelAdmin):
     form = ClaimAdminForm
     inlines = [EvidenceInline]
-    list_display = ('title', 'truthfulness_status', 'process_status', 'author', 'created_at')
+    list_display = ('statement', 'truthfulness_status', 'process_status', 'author', 'created_at')
     list_filter = ('truthfulness_status', 'process_status', 'tags', 'created_at')
-    search_fields = ('title', 'author__username')
+    search_fields = ('statement', 'author__username')
     actions = ['verify_claims', 'reject_claims']
     
     fieldsets = (
         (None, {
-            'fields': ('title', 'description', 'author', 'tags')
+            'fields': ('statement', 'author', 'tags')
         }),
         ('Status', {
             'fields': ('truthfulness_status', 'process_status',),
         }),
         ('Verification', {
-            'fields': ('verification_context', 'ai_confidence_score'),
+            'fields': ('submitter_context', 'ai_confidence_score'),
         }),
     )
 
@@ -441,7 +440,7 @@ class EvidenceAdmin(admin.ModelAdmin):
 class VerificationLogAdmin(admin.ModelAdmin):
     list_display = ('claim', 'editor', 'new_truthfulness', 'timestamp')
     list_filter = ('editor', 'new_truthfulness', 'timestamp')
-    search_fields = ('claim__title', 'editor__username', 'notes')
+    search_fields = ('claim__statement', 'editor__username', 'notes')
 EOL
 fi
 
@@ -459,7 +458,7 @@ cat > "$APP_DIR/templates/admin/claim_status_intermediate.html" << EOL
     
     <ul>
         {% for claim in claims %}
-        <li>{{ claim.title }}</li>
+        <li>{{ claim.statement }}</li>
         {% endfor %}
     </ul>
 

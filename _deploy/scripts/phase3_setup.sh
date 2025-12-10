@@ -38,7 +38,7 @@ class ClaimSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Claim
-        fields = ['id', 'title', 'description', 'truthfulness_status', 'process_status', 'author', 'evidence', 'created_at', 'updated_at']
+        fields = ['id', 'statement', 'submitter_context', 'truthfulness_status', 'process_status', 'author', 'evidence', 'created_at', 'updated_at']
 
 class VerificationActionSerializer(serializers.Serializer):
     truthfulness = serializers.ChoiceField(choices=Claim.TruthfulnessStatus.choices)

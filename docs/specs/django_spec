@@ -67,13 +67,13 @@ B. App: claims
 
     Fields:
 
-        title: Short statement.
+        statement: The assertion or statement to be fact-checked. (TextField)
 
-        description: Detailed context.
+        submitter_context: An optional text box where the submitter provides their own reasoning or background. (TextField, blank=True)
 
-        verification_context: (Crucial) A text box where the author explains why it is true manually.
-
-        status: ChoiceField (Unverified, Verified, False, Needs Info).
+        process_status: The verification stage of the claim. (CharField, choices: Draft, Unverified, Verified by Human, Verified by AI)
+        
+        truthfulness_status: The assessed truthfulness of the claim. (CharField, choices: True, False, Needs More Info)
 
         ai_confidence_score: Float (0.0 - 1.0) - reserved for the Plugin system.
 
@@ -134,7 +134,7 @@ Public / General
 
     /search/
 
-        View Logic: Accepts GET parameter ?q=. Searches Claim titles, descriptions, and Tags.
+        View Logic: Accepts GET parameter ?q=. Searches Claim statements, submitter context, and Tags.
 
 User Dashboard
 
@@ -154,9 +154,9 @@ Claim Management
 
         Form Logic:
 
-            Input: Title, Description.
+            Input: Statement (the claim itself).
 
-            Input: verification_context (The manual explanation box).
+            Input: Submitter's Context (optional reasoning).
 
             Inline Formset: Evidence (allows adding dynamic rows of URLs).
 
@@ -196,7 +196,7 @@ Standard Django Admin is sufficient but needs customization:
 
         Add list_filter for Status and Tags.
 
-        Add search_fields for Author username and Claim title.
+        Add search_fields for Author username and Claim statement.
 
     Users Admin:
 
