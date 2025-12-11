@@ -4,6 +4,12 @@ VeriClaim is a Django-based web application for submitting, viewing, and fact-ch
 
 > **Note:** This project is under active development and was created with significant assistance from Google's Gemini and code assist for research purposes and is part of a [Hackweek 25 Project](https://hackweek.opensuse.org/25/projects/opensource-fact-checking-tool-with-ai-helper).
 
+## Some screnshots
+![sreenshot 1(docs/screnshots/screenshot-localhost-2025.12.09-10_05_53.png)
+![sreenshot 2(docs/screnshots/screenshot-localhost-2025.12.10-10_08_31.png)
+![sreenshot 3(docs/screnshots/screenshot-localhost-2025.12.10-10_08_53.png)
+
+
 ## Features
 
 -   **Claim Submission:** Users can submit claims with supporting context and evidence links.
@@ -13,6 +19,7 @@ VeriClaim is a Django-based web application for submitting, viewing, and fact-ch
 -   **Tagging & Filtering:** Claims can be tagged with categories (e.g., "Science", "Politics"), and the main dashboard can be filtered by these tags or by verification status.
 -   **Notification System:** Users receive notifications when their submitted claims are reviewed.
 -   **REST API:** A DRF-based API is available for programmatic interaction.
+-   **Internationalization (i18n) & Localization (l10n):** The application is built with full support for multiple languages. Refer to [Translation and Localization Guide](docs/translations.md) for details on adding new languages.
 -   **Dark theme:** Users can switch to dark theme.
 
 ## Project Architecture

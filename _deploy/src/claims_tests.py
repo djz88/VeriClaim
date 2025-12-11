@@ -145,9 +145,11 @@ class AdminAndPermissionsTest(TestCase):
             self.assertEqual(response.status_code, 200)
             mock_delay.assert_called_once_with(self.claim.id)
 
+            from django.utils.translation import gettext_lazy as _
             messages = list(response.context['messages'])
             self.assertEqual(len(messages), 1)
-            self.assertEqual(str(messages[0]), f"AI verification has been queued for 1 claims.")
+            expected_message = _(f"AI verification has been queued for 1 claims.")
+            self.assertEqual(str(messages[0]), str(expected_message))
 
     def test_claim_status_change_in_admin_creates_log(self):
         self.client.login(username='editor', password='password123')
@@ -181,6 +183,8 @@ class AdminAndPermissionsTest(TestCase):
         self.assertEqual(response.status_code, 403, "Regular users should get 403 Forbidden")
 
     def test_author_cannot_edit_published_claim(self):
+        from django.utils import translation
+        translation.activate('en')
         self.client.login(username='testuser', password='password123')
         self.claim.process_status = Claim.ProcessStatus.UNVERIFIED  # No longer a draft
         self.claim.save()
@@ -213,8 +217,9 @@ class ApiTest(APITestCase):
         self.assertEqual(self.claim.truthfulness_status, Claim.TruthfulnessStatus.TRUE)
         self.assertEqual(self.claim.process_status, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
-        log_exists = VerificationLog.objects.filter(claim=self.claim, notes='API Verification: Verified via API').exists()
-        self.assertTrue(log_exists)
+        log = VerificationLog.objects.get(claim=self.claim)
+        self.assertIn('API Verification:', log.notes)
+        self.assertIn('Verified via API', log.notes)
 
     def test_claim_creation_api(self):
         self.client.force_authenticate(user=self.user)

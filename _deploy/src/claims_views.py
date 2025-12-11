@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from django.views.generic import DetailView, ListView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 
@@ -11,8 +12,11 @@ from .forms import ClaimForm, EvidenceFormSet
 # --- DRF Imports and API Views ---
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from django.utils.translation import gettext_lazy as _
 from rest_framework.response import Response
 from .serializers import ClaimSerializer, VerificationActionSerializer, EvidenceSerializer
+
+_("This is a test translatable string")
 
 
 class SearchView(ListView):
@@ -85,7 +89,10 @@ class ClaimUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
     template_name = 'claims/claim_form.html'
 
     def test_func(self):
-        claim = get_object_or_404(Claim, pk=self.kwargs['pk'])
+        try:
+            claim = Claim.objects.get(pk=self.kwargs['pk'])
+        except Claim.DoesNotExist:
+            return False
         return self.request.user == claim.author and claim.process_status == Claim.ProcessStatus.DRAFT
 
     def get(self, request, pk):
@@ -109,7 +116,10 @@ class ClaimUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
 
 class PublishClaimView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
-        claim = get_object_or_404(Claim, pk=self.kwargs['pk'])
+        try:
+            claim = Claim.objects.get(pk=self.kwargs['pk'])
+        except Claim.DoesNotExist:
+            return False
         return self.request.user == claim.author and claim.process_status == Claim.ProcessStatus.DRAFT
 
     def post(self, request, pk):
@@ -229,7 +239,7 @@ class ClaimViewSet(viewsets.ModelViewSet):
                     new_truthfulness=new_truthfulness,
                     previous_process_status=previous_process_status,
                     new_process_status=Claim.ProcessStatus.VERIFIED_BY_HUMAN,
-                    notes=f"API Verification: {notes}"
+                    notes=_(f"API Verification: {notes}")
                 )
                 return Response({'status': 'status updated'})
             else:

@@ -14,7 +14,11 @@ The root directory contains the source code for the application generator. This 
 │   │   ├── phase1_setup.sh
 │   │   └── ...
 │   └── src/
-│       └── create_settings.py
+│       ├── create_settings.py
+│       └── locale/
+│           ├── es/
+│           ├── de/
+│           └── cs/
 └── ... (documentation files like this one)
 ```
 
@@ -30,6 +34,10 @@ When you run `./_deploy/scripts/setup.sh run`, the following directory is create
 factchecking_tool/
 ├── manage.py                   # Entry point for command line utilities
 ├── venv/                       # Python virtual environment
+├── locale/                     # Compiled translation files
+│   ├── es/
+│   ├── de/
+│   └── cs/
 ├── config/                     # Main project configuration directory
 │   ├── settings.py             # Main settings file
 │   ├── urls.py                 # Main URL routing

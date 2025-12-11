@@ -50,6 +50,7 @@ MIDDLEWARE = [
 
     # --- Print Middleware Footer and Templates ---
     print("""    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -104,6 +105,16 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Internationalization
 LANGUAGE_CODE = 'en-us'
+
+# Add these lines
+LANGUAGES = [
+    ('en', 'English'),
+    ('es', 'Spanish'),
+    ('de', 'German'),
+    ('cs', 'Czech'),
+]
+
+LOCALE_PATHS = [BASE_DIR / 'locale']
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True

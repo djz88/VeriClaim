@@ -75,3 +75,15 @@ This section describes the core database schema and business logic.
 -   **Description**: The application's security posture needs to be improved to match the specification in `files/security`. This includes enforcing HTTPS, setting secure cookie flags, restricting API access to authenticated users, and adding other security headers.
 -   **Relevant Script(s)**: `_deploy/src/create_settings.py`
 -   **Status**: <span style="color:red">**Not Implemented.**</span> The generated settings file is missing several critical security configurations. A detailed list of missing features can be found in `files/missing_security_features.md`.
+
+---
+
+### **6. Internationalization (i18n)**
+
+-   **Description**: The application must support multiple languages. All user-facing strings in templates and Python code should be translatable. The build process must handle the creation and compilation of translation files.
+-   **Relevant Script(s)**: `_deploy/scripts/setup.sh`, `_deploy/src/create_settings.py`
+-   **Status**: <span style="color:green">**Implemented.**</span>
+    -   All user-facing strings in templates and model choices have been marked for translation using Django's `{% translate %}` tag and `gettext_lazy`.
+    -   The `setup.sh` script now copies pre-translated `.po` files for Spanish (`es`), German (`de`), and Czech (`cs`) from `_deploy/src/locale` into the generated application.
+    -   The `compilemessages` command is run during setup to create the binary `.mo` files used by Django.
+    -   A language switcher is available in the site's navigation bar.

@@ -1,0 +1,254 @@
+# Spanish translations for project
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: project-version\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-11 15:00+0000\n"
+"PO-Revision-Date: 2025-12-11 15:00+0000\n"
+"Last-Translator: Gemini <gemini@google.com>\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Statement"
+msgstr "Declaración"
+
+msgid "Evidence"
+msgstr "Evidencia"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Latest Claims"
+msgstr "Últimas Reclamaciones"
+
+msgid "Create a New Claim"
+msgstr "Crear una Nueva Reclamación"
+
+msgid "Edit Claim"
+msgstr "Editar Reclamación"
+
+msgid "Save Changes"
+msgstr "Guardar Cambios"
+
+msgid "Submit Claim"
+msgstr "Enviar Reclamación"
+
+msgid "Claim Details"
+msgstr "Detalles de la Reclamación"
+
+msgid "True"
+msgstr "Verdadero"
+
+msgid "False"
+msgstr "Falso"
+
+msgid "Needs More Info"
+msgstr "Necesita Más Información"
+
+msgid "Needs Info"
+msgstr "Necesita Información"
+
+msgid "Bio"
+msgstr "Biografía"
+
+msgid "No bio provided."
+msgstr "No se ha proporcionado biografía."
+
+msgid "Submitted Claims"
+msgstr "Reclamaciones Enviadas"
+
+msgid "Search claims..."
+msgstr "Buscar reclamaciones..."
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Filter by tag:"
+msgstr "Filtrar por etiqueta:"
+
+msgid "All Tags"
+msgstr "Todas las Etiquetas"
+
+msgid "Truthfulness:"
+msgstr "Veracidad:"
+
+msgid "All"
+msgstr "Todos"
+
+msgid "Process:"
+msgstr "Proceso:"
+
+msgid "Human"
+msgstr "Humano"
+
+msgid "AI"
+msgstr "IA"
+
+msgid "Unverified"
+msgstr "Sin verificar"
+
+msgid "Human Verified"
+msgstr "Verificado por Humanos"
+
+msgid "AI Verified"
+msgstr "Verificado por IA"
+
+msgid "Draft"
+msgstr "Borrador"
+
+msgid "No claims have been submitted yet."
+msgstr "Aún no se han enviado reclamaciones."
+
+msgid "Please provide as much detail as possible, including links to evidence."
+msgstr "Proporcione tantos detalles como sea posible, incluidos enlaces a la evidencia."
+
+msgid "Authored by"
+msgstr "Autor"
+
+msgid "Submitter's Context"
+msgstr "Contexto del Remitente"
+
+msgid "No evidence provided."
+msgstr "No se proporcionó evidencia."
+
+msgid "Verification History"
+msgstr "Historial de Verificación"
+
+msgid "No verification history for this claim."
+msgstr "No hay historial de verificación para esta reclamación."
+
+msgid "Editor Actions"
+msgstr "Acciones del Editor"
+
+msgid "Verify (True)"
+msgstr "Verificar (Verdadero)"
+
+msgid "Reject (False)"
+msgstr "Rechazar (Falso)"
+
+msgid "Verify with AI"
+msgstr "Verificar con IA"
+
+msgid "No claims found matching your search."
+msgstr "No se encontraron reclamaciones que coincidan con su búsqueda."
+
+msgid "Your Notifications"
+msgstr "Tus Notificaciones"
+
+msgid "You have no notifications."
+msgstr "No tienes notificaciones."
+
+msgid "VeriClaim"
+msgstr "VeriClaim"
+
+msgid "VeriClaim Logo"
+msgstr "Logo de VeriClaim"
+
+msgid "All Claims"
+msgstr "Todas las Reclamaciones"
+
+msgid "Admin"
+msgstr "Administración"
+
+msgid "Notifications"
+msgstr "Notificaciones"
+
+msgid "Log out"
+msgstr "Cerrar sesión"
+
+msgid "Log in"
+msgstr "Iniciar sesión"
+
+msgid "Sign in to your account"
+msgstr "Inicia sesión en tu cuenta"
+
+msgid "Forgot Password?"
+msgstr "¿Olvidaste tu contraseña?"
+
+msgid "Sign In"
+msgstr "Iniciar Sesión"
+
+msgid "Sign Up"
+msgstr "Registrarse"
+
+msgid "Sign Out"
+msgstr "Cerrar Sesión"
+
+msgid "Are you sure you want to sign out?"
+msgstr "¿Estás seguro de que quieres cerrar la sesión?"
+
+msgid "Confirm Status Change"
+msgstr "Confirmar Cambio de Estado"
+
+msgid "AI Agent Configuration"
+msgstr "Configuración del Agente de IA"
+
+msgid "A short user biography."
+msgstr "Una breve biografía del usuario."
+
+msgid "Score based on verified claims."
+msgstr "Puntuación basada en reclamaciones verificadas."
+
+msgid "Designates whether this user can verify claims."
+msgstr "Designa si este usuario puede verificar reclamaciones."
+
+msgid "Info"
+msgstr "Información"
+
+msgid "Success"
+msgstr "Éxito"
+
+msgid "Warning"
+msgstr "Advertencia"
+
+msgid "Danger"
+msgstr "Peligro"
+
+msgid "Tag Name"
+msgstr "Nombre de la Etiqueta"
+
+msgid "Hex color for UI badges."
+msgstr "Color hexadecimal para las insignias de la interfaz de usuario."
+
+msgid "Verified by Human"
+msgstr "Verificado por Humanos"
+
+msgid "Verified by AI"
+msgstr "Verificado por IA"
+
+msgid "The assertion or statement to be fact-checked."
+msgstr "La afirmación o declaración que se va a verificar."
+
+msgid "Provide any context, reasoning, or background to support your claim."
+msgstr "Proporcione cualquier contexto, razonamiento o antecedentes para respaldar su reclamo."
+
+msgid "Confidence score from AI verification (0.0-1.0)."
+msgstr "Puntuación de confianza de la verificación de la IA (0.0-1.0)."
+
+msgid "Can change verification status"
+msgstr "Puede cambiar el estado de verificación"
+
+msgid "A URL to a source that supports the evidence."
+msgstr "Una URL a una fuente que respalde la evidencia."
+
+msgid "A detailed explanation of the evidence, such as a quote, summary, or observation."
+msgstr "Una explicación detallada de la evidencia, como una cita, un resumen o una observación."
+
+msgid "Is this the main source of evidence?"
+msgstr "¿Es esta la principal fuente de evidencia?"
+
+msgid "Why was this status changed?"
+msgstr "¿Por qué se cambió este estado?"
+
+msgid "User Information"
+msgstr "Información del Usuario"
+
+msgid "General"
+msgstr "General"
+
+msgid "Verification"
+msgstr "Verificación"

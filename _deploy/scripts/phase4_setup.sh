@@ -34,13 +34,14 @@ mkdir -p "$APP_DIR/users/templates/users"
 # user_profile.html
 cat > "$APP_DIR/users/templates/users/user_profile.html" << EOL
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block content %}
 <div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
     <div class="px-4 py-5 sm:px-6">
         <div class="flex items-center space-x-4">
             {% if profile.avatar %}
-                <img class="h-16 w-16 rounded-full" src="{{ profile.avatar.url }}" alt="{{ profile.username }}'s avatar">
+                <img class="h-16 w-16 rounded-full" src="{{ profile.avatar.url }}" alt="{% blocktrans %}{{ profile.username }}'s avatar{% endblocktrans %}">
             {% else %}
                 <span class="inline-block h-16 w-16 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700">
                     <svg class="h-full w-full text-gray-300 dark:text-gray-500" fill="currentColor" viewBox="0 0 24 24">
@@ -50,20 +51,24 @@ cat > "$APP_DIR/users/templates/users/user_profile.html" << EOL
             {% endif %}
             <div>
                 <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">{{ profile.username }}</h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Reputation Score: {{ profile.reputation_score }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{% blocktrans %}Reputation Score: {{ profile.reputation_score }}{% endblocktrans %}</p>
             </div>
         </div>
     </div>
     <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Bio</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{% translate "Bio" %}</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
-                    {{ profile.bio|linebreaksbr|default:'No bio provided.' }}
+                    {% if profile.bio %}
+                        {{ profile.bio|linebreaksbr }}
+                    {% else %}
+                        {% translate "No bio provided." %}
+                    {% endif %}
                 </dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted Claims</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{% translate "Submitted Claims" %}</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
                     <ul class="divide-y divide-gray-200 dark:divide-gray-700">
                         {% for claim in claims %}
@@ -71,7 +76,7 @@ cat > "$APP_DIR/users/templates/users/user_profile.html" << EOL
                                 <a href="{% url 'claims:claim_detail' claim.pk %}" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">{{ claim.statement|truncatechars:80 }}</a>
                             </li>
                         {% empty %}
-                            <li class="py-2 text-gray-500 dark:text-gray-400">{{ profile.username }} has not submitted any claims yet.</li>
+                            <li class="py-2 text-gray-500 dark:text-gray-400">{% blocktrans %}{{ profile.username }} has not submitted any claims yet.{% endblocktrans %}</li>
                         {% endfor %}
                     </ul>
                 </dd>
@@ -85,28 +90,29 @@ EOL
 # claim_list.html
 cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="px-4 sm:px-0">
     <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Latest Claims</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{% translate "Latest Claims" %}</h1>
         <a href="{% url 'claims:claim_create' %}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-            + New Claim
+            {% translate "+ New Claim" %}
         </a>
     </div>
 
     <!-- Search Form -->
     <div class="my-4">
         <form action="{% url 'search' %}" method="get" class="flex items-center space-x-2">
-            <input type="text" name="q" placeholder="Search claims..." class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" value="{{ request.GET.q }}">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Search</button>
+            <input type="text" name="q" placeholder="{% translate "Search claims..." %}" class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" value="{{ request.GET.q }}">
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{% translate "Search" %}</button>
         </form>
     </div>
 
     <!-- Filter UI -->
     <div class="space-y-4 mb-6 p-4 bg-gray-100 dark:bg-gray-800 rounded-lg">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by tag:</span>
-            <a href="?{% if request.GET.truthfulness %}truthfulness={{ request.GET.truthfulness }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold {% if not request.GET.tag %} bg-indigo-600 text-white {% else %} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 {% endif %}">All Tags</a>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{% translate "Filter by tag:" %}</span>
+            <a href="?{% if request.GET.truthfulness %}truthfulness={{ request.GET.truthfulness }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold {% if not request.GET.tag %} bg-indigo-600 text-white {% else %} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 {% endif %}">{% translate "All Tags" %}</a>
             {% for tag in all_tags %}
                 <a href="?tag={{ tag.slug }}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="inline-block rounded-full items-center px-3 py-1 text-sm font-semibold text-white {% if request.GET.tag == tag.slug %} ring-2 ring-offset-2 ring-indigo-500 {% endif %}" style="background-color: {{ tag.color_hex }};">
                     {{ tag.name }}
@@ -114,18 +120,18 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
             {% endfor %}
         </div>
         <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Truthfulness:</span>
-            <a href="?{% if request.GET.tag %}tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if not request.GET.truthfulness %} bg-indigo-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">All</a>
-            <a href="?truthfulness=TR{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'TR' %} bg-green-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">True</a>
-            <a href="?truthfulness=FA{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'FA' %} bg-red-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">False</a>
-            <a href="?truthfulness=NI{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'NI' %} bg-yellow-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">Needs Info</a>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{% translate "Truthfulness:" %}</span>
+            <a href="?{% if request.GET.tag %}tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if not request.GET.truthfulness %} bg-indigo-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "All" %}</a>
+            <a href="?truthfulness=TR{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'TR' %} bg-green-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "True" %}</a>
+            <a href="?truthfulness=FA{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'FA' %} bg-red-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "False" %}</a>
+            <a href="?truthfulness=NI{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.process %}&process={{ request.GET.process }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.truthfulness == 'NI' %} bg-yellow-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "Needs Info" %}</a>
         </div>
         <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Process:</span>
-            <a href="?{% if request.GET.tag %}tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if not request.GET.process %} bg-indigo-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">All</a>
-            <a href="?process=VH{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'VH' %} bg-blue-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">Human</a>
-            <a href="?process=VA{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'VA' %} bg-purple-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">AI</a>
-            <a href="?process=UN{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'UN' %} bg-gray-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">Unverified</a>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{% translate "Process:" %}</span>
+            <a href="?{% if request.GET.tag %}tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if not request.GET.process %} bg-indigo-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "All" %}</a>
+            <a href="?process=VH{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'VH' %} bg-blue-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "Human" %}</a>
+            <a href="?process=VA{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'VA' %} bg-purple-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "AI" %}</a>
+            <a href="?process=UN{% if request.GET.tag %}&tag={{ request.GET.tag }}{% endif %}{% if request.GET.truthfulness %}&truthfulness={{ request.GET.truthfulness }}{% endif %}" class="px-2 py-0.5 text-xs rounded-md {% if request.GET.process == 'UN' %} bg-gray-500 text-white {% else %} bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 {% endif %}">{% translate "Unverified" %}</a>
         </div>
     </div>
 
@@ -141,21 +147,21 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
                         <div class="ml-2 flex-shrink-0 flex">
                         <div class="ml-2 flex-shrink-0 flex items-center space-x-2">
                             {% if claim.truthfulness_status == 'TR' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">{% translate "True" %}</span>
                             {% elif claim.truthfulness_status == 'FA' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">{% translate "False" %}</span>
                             {% elif claim.truthfulness_status == 'NI' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">Needs Info</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">{% translate "Needs Info" %}</span>
                             {% endif %}
 
                             {% if claim.process_status == 'VH' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">Human Verified</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">{% translate "Human Verified" %}</span>
                             {% elif claim.process_status == 'VA' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">AI Verified</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100">{% translate "AI Verified" %}</span>
                             {% elif claim.process_status == 'UN' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Unverified</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">{% translate "Unverified" %}</span>
                             {% elif claim.process_status == 'DR' %}
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Draft</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">{% translate "Draft" %}</span>
                             {% endif %}
                         </div>
                         </div>
@@ -166,13 +172,13 @@ cat > "$APP_DIR/claims/templates/claims/claim_list.html" << EOL
                             {% for tag in claim.tags.all %}
                                 <span class="mr-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full text-gray-900 dark:text-gray-100" style="background-color: {{ tag.color_hex|default:'#e5e7eb' }};">{{ tag.name }}</span>
                             {% endfor %}
-                            <p><time datetime="{{ claim.created_at|date:'Y-m-d' }}">{{ claim.created_at|timesince }} ago</time></p>
+                            <p><time datetime="{{ claim.created_at|date:'Y-m-d' }}">{% blocktrans %}{{ claim.created_at|timesince }} ago{% endblocktrans %}</time></p>
                         </div>
                     </div>
                 </a>
             </li>
             {% empty %}
-            <div class="p-6 text-center text-gray-500 dark:text-gray-400">No claims have been submitted yet.</div>
+            <div class="p-6 text-center text-gray-500 dark:text-gray-400">{% translate "No claims have been submitted yet." %}</div>
             {% endfor %}
         </ul>
     </div>
@@ -188,8 +194,8 @@ cat > "$APP_DIR/claims/templates/claims/claim_form.html" << EOL
 <div class="bg-white dark:bg-gray-800 shadow px-4 py-5 sm:rounded-lg sm:p-6">
   <div class="md:grid md:grid-cols-3 md:gap-6">
     <div class="md:col-span-1">
-      <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">{% if object %}Edit Claim{% else %}Create a New Claim{% endif %}</h3>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Please provide as much detail as possible, including links to evidence.</p>
+      <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">{% if object %}{% translate "Edit Claim" %}{% else %}{% translate "Create a New Claim" %}{% endif %}</h3>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{% translate "Please provide as much detail as possible, including links to evidence." %}</p>
     </div>
     <div class="mt-5 md:mt-0 md:col-span-2">
       <form action="" method="post">
@@ -209,7 +215,7 @@ cat > "$APP_DIR/claims/templates/claims/claim_form.html" << EOL
             </div>
           {% endfor %}
           <div>
-            <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Evidence</h3>
+            <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">{% translate "Evidence" %}</h3>
              {{ formset.management_form }}
           </div>
           {% for form in formset %}
@@ -227,7 +233,7 @@ cat > "$APP_DIR/claims/templates/claims/claim_form.html" << EOL
         </div>
         <div class="flex justify-end mt-6">
           <button type="submit" class="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
-            {% if object %}Save Changes{% else %}Submit Claim{% endif %}
+            {% if object %}{% translate "Save Changes" %}{% else %}{% translate "Submit Claim" %}{% endif %}
           </button>
         </div>
       </form>
@@ -240,38 +246,39 @@ EOL
 # claim_detail.html
 cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
     <div class="px-4 py-5 sm:px-6">
         <div class="flex items-center justify-between">
             <div class="flex-1 min-w-0">
-                <h3 class="text-2xl leading-8 font-bold text-gray-900 dark:text-white">Claim Details</h3>
+                <h3 class="text-2xl leading-8 font-bold text-gray-900 dark:text-white">{% translate "Claim Details" %}</h3>
             </div>
             <div class="flex items-center space-x-2">
                 {% if object.truthfulness_status == 'TR' %}
-                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">True</span>
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">{% translate "True" %}</span>
                 {% elif object.truthfulness_status == 'FA' %}
-                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">False</span>
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">{% translate "False" %}</span>
                 {% elif object.truthfulness_status == 'NI' %}
-                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">Needs Info</span>
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">{% translate "Needs Info" %}</span>
                 {% endif %}
                 <span class="text-sm text-gray-500 dark:text-gray-400">({{ object.get_process_status_display }})</span>
             </div>
         </div>
-        <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Authored by <a href="{% url 'users:profile' object.author.username %}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">{{ object.author.username }}</a></p>
+        <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">{% translate "Authored by" %} <a href="{% url 'users:profile' object.author.username %}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">{{ object.author.username }}</a></p>
     </div>
     <div class="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Statement</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{% translate "Statement" %}</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.statement|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitter's Context</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{% translate "Submitter's Context" %}</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">{{ object.submitter_context|linebreaksbr }}</dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Evidence</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{% translate "Evidence" %}</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
                     <ul role="list" class="border border-gray-200 dark:border-gray-700 rounded-md divide-y divide-gray-200 dark:divide-gray-700">
                         {% for evidence in object.evidence.all %}
@@ -282,23 +289,23 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
                             <div class="ml-4 flex-shrink-0"><p class="text-gray-500 dark:text-gray-400">{{ evidence.description }}</p></div>
                         </li>
                         {% empty %}
-                        <li class="pl-3 pr-4 py-3 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">No evidence provided.</li>
+                        <li class="pl-3 pr-4 py-3 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">{% translate "No evidence provided." %}</li>
                         {% endfor %}
                     </ul>
                 </dd>
             </div>
             <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Verification History</dt>
+                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{% translate "Verification History" %}</dt>
                 <dd class="mt-1 text-sm text-gray-900 dark:text-gray-200 sm:mt-0 sm:col-span-2">
                     <ul role="list" class="border border-gray-200 dark:border-gray-700 rounded-md divide-y divide-gray-200 dark:divide-gray-700">
                         {% for log in logs %}
                         <li class="pl-3 pr-4 py-3 text-sm">
-                            <p class="font-medium text-gray-800 dark:text-gray-100">Truthfulness: '{{ log.get_new_truthfulness_display }}', Process: '{{ log.get_new_process_status_display }}' by {{ log.editor.username }}</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ log.timestamp|timesince }} ago</p>
+                            <p class="font-medium text-gray-800 dark:text-gray-100">{% blocktrans %}Truthfulness: '{{ log.get_new_truthfulness_display }}', Process: '{{ log.get_new_process_status_display }}' by {{ log.editor.username }}{% endblocktrans %}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{% blocktrans %}{{ log.timestamp|timesince }} ago{% endblocktrans %}</p>
                             <p class="mt-2 text-gray-600 dark:text-gray-300">{{ log.notes|linebreaksbr }}</p>
                         </li>
                         {% empty %}
-                        <li class="pl-3 pr-4 py-3 text-sm text-gray-500 dark:text-gray-400">No verification history for this claim.</li>
+                        <li class="pl-3 pr-4 py-3 text-sm text-gray-500 dark:text-gray-400">{% translate "No verification history for this claim." %}</li>
                         {% endfor %}
                     </ul>
                 </dd>
@@ -308,31 +315,31 @@ cat > "$APP_DIR/claims/templates/claims/claim_detail.html" << EOL
 </div>
 {% if user.is_authenticated and user == object.author and object.process_status == 'DR' %}
 <div class="mt-6 px-4 sm:px-6 flex space-x-3">
-    <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Edit Claim</a>
+    <a href="{% url 'claims:claim_edit' object.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">{% translate "Edit Claim" %}</a>
     <form action="{% url 'claims:claim_publish' object.pk %}" method="post">
         {% csrf_token %}
-        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Publish Claim</button>
+        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">{% translate "Publish Claim" %}</button>
     </form>
 </div>
 {% endif %}
 {% if user.is_authenticated and user.is_verified_editor %}
 <div class="mt-6 px-4 sm:px-6">
-    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Editor Actions</h3>
+    <h3 class="text-lg font-medium text-gray-900 dark:text-white">{% translate "Editor Actions" %}</h3>
     <div class="mt-4 flex flex-wrap items-center gap-3">
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
             <input type="hidden" name="truthfulness" value="TRUE">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">Verify (True)</button>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">{% translate "Verify (True)" %}</button>
         </form>
         <form action="{% url 'claims:update_status' object.pk %}" method="post">
             {% csrf_token %}
             <input type="hidden" name="truthfulness" value="FALSE">
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">Reject (False)</button>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">{% translate "Reject (False)" %}</button>
         </form>
         {% if USE_AI_AGENTS %}
         <form action="{% url 'claims:ai_verify' object.pk %}" method="post">
             {% csrf_token %}
-            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Verify with AI</button>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">{% translate "Verify with AI" %}</button>
         </form>
         {% endif %}
     </div>
@@ -344,9 +351,10 @@ EOL
 # search_results.html
 cat > "$APP_DIR/claims/templates/claims/search_results.html" << EOL
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="px-4 sm:px-0">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Search Results for "{{ request.GET.q }}"</h1>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">{% blocktrans %}Search Results for "{{ request.GET.q }}"{% endblocktrans %}</h1>
     <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
         <ul class="divide-y divide-gray-200 dark:divide-gray-700">
             {% for claim in claims %}
@@ -354,13 +362,13 @@ cat > "$APP_DIR/claims/templates/claims/search_results.html" << EOL
                 <a href="{% url 'claims:claim_detail' claim.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6">
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400 truncate">{{ claim.statement|truncatechars:100 }}</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ claim.created_at|timesince }} ago</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">{% blocktrans %}{{ claim.created_at|timesince }} ago{% endblocktrans %}</p>
                     </div>
                     <div class="mt-2"><p class="text-sm text-gray-600 dark:text-gray-300">{{ claim.statement|truncatewords:20 }}</p></div>
                 </a>
             </li>
             {% empty %}
-            <div class="p-6 text-center text-gray-500 dark:text-gray-400">No claims found matching your search.</div>
+            <div class="p-6 text-center text-gray-500 dark:text-gray-400">{% translate "No claims found matching your search." %}</div>
             {% endfor %}
         </ul>
     </div>
@@ -371,20 +379,21 @@ EOL
 # notification_list.html
 cat > "$APP_DIR/users/templates/users/notification_list.html" << EOL
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="px-4 sm:px-0">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Your Notifications</h1>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">{% translate "Your Notifications" %}</h1>
     <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
         <ul class="divide-y divide-gray-200 dark:divide-gray-700">
             {% for notification in notifications %}
                 <a href="{% url 'users:mark_notification_read' notification.pk %}" class="block focus:outline-none px-4 py-4 sm:px-6 {% if not notification.is_read %}bg-indigo-50 dark:bg-indigo-900/50{% endif %}">
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-medium text-gray-900 dark:text-gray-200">{{ notification.verb }}</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ notification.created_at|timesince }} ago</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">{% blocktrans %}{{ notification.created_at|timesince }} ago{% endblocktrans %}</p>
                     </div>
                 </a>
             {% empty %}
-            <div class="p-6 text-center text-gray-500 dark:text-gray-400">You have no notifications.</div>
+            <div class="p-6 text-center text-gray-500 dark:text-gray-400">{% translate "You have no notifications." %}</div>
             {% endfor %}
         </ul>
     </div>
@@ -407,12 +416,12 @@ cp "$(dirname "$SCRIPT_DIR")/src/img/logo_horizontal_dark.svg" "$APP_DIR/static/
 
 # base.html
 cat > "$APP_DIR/templates/base.html" << EOL
-{% load static %}<!DOCTYPE html>
+{% load static %}{% load i18n %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}VeriClaim{% endblock %}</title>
+    <title>{% block title %}{% translate "VeriClaim" %}{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -429,14 +438,14 @@ cat > "$APP_DIR/templates/base.html" << EOL
             <div class="flex justify-between h-16">
                 <div class="flex">
                     <a href="{% url 'claims:claim_list' %}" class="flex-shrink-0 flex items-center vc-brand">
-                        <img class="vc-logo-icon" id="main-logo" src="{% static 'img/logo.svg' %}" alt="VeriClaim Logo">
+                        <img class="vc-logo-icon" id="main-logo" src="{% static 'img/logo.svg' %}" alt="{% translate "VeriClaim Logo" %}">
                         <span class="vc-brand-text">
                             <span class="vc-brand-text-veri">Veri</span><span class="vc-brand-text-claim">Claim</span>
                         </span>
                     </a>
                     <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
-                        <a href="{% url 'claims:claim_list' %}" class="border-indigo-500 text-gray-900 dark:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">All Claims</a>
-                        {% if user.is_authenticated %}<a href="{% url 'claims:claim_create' %}" class="border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 hover:border-gray-300 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Submit Claim</a>{% if user.is_staff %}<a href="{% url 'admin:index' %}" class="border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 hover:border-gray-300 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Admin</a>{% endif %}{% endif %}
+                        <a href="{% url 'claims:claim_list' %}" class="border-indigo-500 text-gray-900 dark:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">{% translate "All Claims" %}</a>
+                        {% if user.is_authenticated %}<a href="{% url 'claims:claim_create' %}" class="border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 hover:border-gray-300 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">{% translate "Submit Claim" %}</a>{% if user.is_staff %}<a href="{% url 'admin:index' %}" class="border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 hover:border-gray-300 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">{% translate "Admin" %}</a>{% endif %}{% endif %}
                     </div>
                 </div>
                 <div class="flex items-center">
@@ -444,14 +453,26 @@ cat > "$APP_DIR/templates/base.html" << EOL
                         <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
                         <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 00-.707-.293h-1.06a1 1 0 000 2h1.06a1 1 0 00.707-.293l.707-.707a1 1 0 00-1.414-1.414l-.707.707zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.071 5.071a1 1 0 00-1.414 0l-.707.707a1 1 0 001.414 1.414l.707-.707a1 1 0 000-1.414zm-.707 10.607a1 1 0 00.707.293h1.06a1 1 0 100-2H4.379a1 1 0 00-.707.293l-.707.707a1 1 0 001.414 1.414l.707-.707zM3 11a1 1 0 100-2H2a1 1 0 100 2h1z"></path></svg>
                     </button>
+                    <form action="/i18n/setlang/" method="post" class="language-switcher mr-4">
+                        {% csrf_token %}
+                        <select name="language" onchange="this.form.submit()" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
+                            {% get_current_language as CURRENT_LANGUAGE %}
+                            {% get_available_languages as AVAILABLE_LANGUAGES %}
+                            {% for lang_code, lang_name in AVAILABLE_LANGUAGES %}
+                                <option value="{{ lang_code }}" {% if lang_code == CURRENT_LANGUAGE %}selected{% endif %}>
+                                    {{ lang_name }} ({{ lang_code }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </form>
                     {% if user.is_authenticated %}
                         <a href="{% url 'users:notifications' %}" class="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mr-4">
-                            Notifications <span class="inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">{{ unread_notifications_count }}</span>
+                            {% translate "Notifications" %} <span class="inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">{{ unread_notifications_count }}</span>
                         </a>
                         <a href="{% url 'users:profile' user.username %}" class="text-sm text-gray-500 dark:text-gray-300 mr-4">{{ user.username }}</a>
-                        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit" class="text-sm text-gray-500 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">Log out</button></form>
+                        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit" class="text-sm text-gray-500 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">{% translate "Log out" %}</button></form>
                     {% else %}
-                        <a href="{% url 'account_login' %}" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Log in</a>
+                        <a href="{% url 'account_login' %}" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">{% translate "Log in" %}</a>
                     {% endif %}
                 </div>
             </div>
@@ -462,7 +483,7 @@ cat > "$APP_DIR/templates/base.html" << EOL
     </main>
     <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-auto">
         <div class="max-w-7xl mx-auto py-6 px-4 overflow-hidden sm:px-6 lg:px-8">
-            <p class="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">&copy; 2025 VeriClaim. Released under the GPLv3 License.</p>
+            <p class="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">{% blocktrans %}&copy; 2025 VeriClaim. Released under the GPLv3 License.{% endblocktrans %}</p>
         </div>
     </footer>
 
@@ -643,16 +664,23 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.conf.urls.i18n import i18n_patterns
 from claims.views import SearchView
 
+# URLs that should not be translated
 urlpatterns = [
+    path('i18n/', include('django.conf.urls.i18n')),
+]
+
+# URLs that should be translated
+urlpatterns += i18n_patterns(
     path('admin/', admin.site.urls),
     path('accounts/', include('allauth.urls')),
     path('api/', include('claims.api_urls')),
     path('search/', SearchView.as_view(), name='search'),
     path('profile/', include('users.urls', namespace='users')),
     path('', include('claims.urls', namespace='claims')),
-]
+)
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

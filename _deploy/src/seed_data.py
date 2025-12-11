@@ -2,6 +2,7 @@ import os
 import django
 import random
 from datetime import timedelta
+from django.utils.translation import gettext_lazy as _
 
 def setup_django():
     """Initializes the Django environment."""
@@ -169,7 +170,7 @@ def create_hardcoded_claims(Claim, users, tags, Evidence, VerificationLog, Notif
             )
             Notification.objects.create(
                 recipient=claim.author,
-                verb=f"Your claim '{claim.statement[:30]}...' was reviewed",
+                verb=_(f"Your claim '{claim.statement[:30]}...' was reviewed"),
                 target_object=claim
             )
 
@@ -280,7 +281,7 @@ def create_procedural_claims(Claim, users, tags, VerificationLog):
         # Create log if verified
         if process in [Claim.ProcessStatus.VERIFIED_BY_HUMAN, Claim.ProcessStatus.VERIFIED_BY_AI]:
             editor = random.choice([users['editor_jane'], users['editor_mike']])
-            log_notes = f"Procedural verification: Claim assessed as {truthfulness.label} by {process.label}."
+            log_notes = _(f"Procedural verification: Claim assessed as {truthfulness.label} by {process.label}.")
             VerificationLog.objects.create(
                 claim=claim,
                 editor=editor,

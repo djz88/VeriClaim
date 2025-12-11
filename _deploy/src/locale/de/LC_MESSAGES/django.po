@@ -1,0 +1,254 @@
+# German translations for project
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: project-version\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-11 15:00+0000\n"
+"PO-Revision-Date: 2025-12-11 15:00+0000\n"
+"Last-Translator: Gemini <gemini@google.com>\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Statement"
+msgstr "Aussage"
+
+msgid "Evidence"
+msgstr "Beweis"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Latest Claims"
+msgstr "Neueste Behauptungen"
+
+msgid "Create a New Claim"
+msgstr "Eine neue Behauptung erstellen"
+
+msgid "Edit Claim"
+msgstr "Behauptung bearbeiten"
+
+msgid "Save Changes"
+msgstr "Änderungen speichern"
+
+msgid "Submit Claim"
+msgstr "Behauptung einreichen"
+
+msgid "Claim Details"
+msgstr "Details zur Behauptung"
+
+msgid "True"
+msgstr "Wahr"
+
+msgid "False"
+msgstr "Falsch"
+
+msgid "Needs More Info"
+msgstr "Benötigt mehr Informationen"
+
+msgid "Needs Info"
+msgstr "Benötigt Informationen"
+
+msgid "Bio"
+msgstr "Bio"
+
+msgid "No bio provided."
+msgstr "Keine Bio angegeben."
+
+msgid "Submitted Claims"
+msgstr "Eingereichte Behauptungen"
+
+msgid "Search claims..."
+msgstr "Behauptungen durchsuchen..."
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Filter by tag:"
+msgstr "Nach Tag filtern:"
+
+msgid "All Tags"
+msgstr "Alle Tags"
+
+msgid "Truthfulness:"
+msgstr "Wahrheitsgehalt:"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Process:"
+msgstr "Prozess:"
+
+msgid "Human"
+msgstr "Mensch"
+
+msgid "AI"
+msgstr "KI"
+
+msgid "Unverified"
+msgstr "Ungeprüft"
+
+msgid "Human Verified"
+msgstr "Von Menschen geprüft"
+
+msgid "AI Verified"
+msgstr "Von KI geprüft"
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "No claims have been submitted yet."
+msgstr "Es wurden noch keine Behauptungen eingereicht."
+
+msgid "Please provide as much detail as possible, including links to evidence."
+msgstr "Bitte geben Sie so viele Details wie möglich an, einschließlich Links zu Beweisen."
+
+msgid "Authored by"
+msgstr "Verfasst von"
+
+msgid "Submitter's Context"
+msgstr "Kontext des Einreichers"
+
+msgid "No evidence provided."
+msgstr "Keine Beweise vorgelegt."
+
+msgid "Verification History"
+msgstr "Verlauf der Überprüfungen"
+
+msgid "No verification history for this claim."
+msgstr "Kein Überprüfungsverlauf für diese Behauptung."
+
+msgid "Editor Actions"
+msgstr "Aktionen des Bearbeiters"
+
+msgid "Verify (True)"
+msgstr "Überprüfen (Wahr)"
+
+msgid "Reject (False)"
+msgstr "Ablehnen (Falsch)"
+
+msgid "Verify with AI"
+msgstr "Mit KI überprüfen"
+
+msgid "No claims found matching your search."
+msgstr "Keine Behauptungen gefunden, die Ihrer Suche entsprechen."
+
+msgid "Your Notifications"
+msgstr "Ihre Benachrichtigungen"
+
+msgid "You have no notifications."
+msgstr "Sie haben keine Benachrichtigungen."
+
+msgid "VeriClaim"
+msgstr "VeriClaim"
+
+msgid "VeriClaim Logo"
+msgstr "VeriClaim-Logo"
+
+msgid "All Claims"
+msgstr "Alle Behauptungen"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "Log in"
+msgstr "Anmelden"
+
+msgid "Sign in to your account"
+msgstr "Melden Sie sich bei Ihrem Konto an"
+
+msgid "Forgot Password?"
+msgstr "Passwort vergessen?"
+
+msgid "Sign In"
+msgstr "Anmelden"
+
+msgid "Sign Up"
+msgstr "Registrieren"
+
+msgid "Sign Out"
+msgstr "Abmelden"
+
+msgid "Are you sure you want to sign out?"
+msgstr "Sind Sie sicher, dass Sie sich abmelden möchten?"
+
+msgid "Confirm Status Change"
+msgstr "Statusänderung bestätigen"
+
+msgid "AI Agent Configuration"
+msgstr "KI-Agentenkonfiguration"
+
+msgid "A short user biography."
+msgstr "Eine kurze Benutzerbiographie."
+
+msgid "Score based on verified claims."
+msgstr "Punktzahl basierend auf verifizierten Behauptungen."
+
+msgid "Designates whether this user can verify claims."
+msgstr "Gibt an, ob dieser Benutzer Behauptungen verifizieren kann."
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Success"
+msgstr "Erfolg"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "Danger"
+msgstr "Gefahr"
+
+msgid "Tag Name"
+msgstr "Tag-Name"
+
+msgid "Hex color for UI badges."
+msgstr "Hex-Farbe für UI-Abzeichen."
+
+msgid "Verified by Human"
+msgstr "Von Menschen geprüft"
+
+msgid "Verified by AI"
+msgstr "Von KI geprüft"
+
+msgid "The assertion or statement to be fact-checked."
+msgstr "Die Behauptung oder Aussage, die auf Fakten geprüft werden soll."
+
+msgid "Provide any context, reasoning, or background to support your claim."
+msgstr "Geben Sie Kontext, Begründung oder Hintergrundinformationen an, um Ihre Behauptung zu stützen."
+
+msgid "Confidence score from AI verification (0.0-1.0)."
+msgstr "Konfidenzwert der KI-Überprüfung (0,0-1,0)."
+
+msgid "Can change verification status"
+msgstr "Kann den Überprüfungsstatus ändern"
+
+msgid "A URL to a source that supports the evidence."
+msgstr "Eine URL zu einer Quelle, die die Beweise stützt."
+
+msgid "A detailed explanation of the evidence, such as a quote, summary, or observation."
+msgstr "Eine detaillierte Erklärung der Beweise, wie z. B. ein Zitat, eine Zusammenfassung oder eine Beobachtung."
+
+msgid "Is this the main source of evidence?"
+msgstr "Ist dies die Hauptbeweisquelle?"
+
+msgid "Why was this status changed?"
+msgstr "Warum wurde dieser Status geändert?"
+
+msgid "User Information"
+msgstr "Benutzerinformationen"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Verification"
+msgstr "Überprüfung"

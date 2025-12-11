@@ -49,6 +49,7 @@ EOL
 echo "Creating business logic service..."
 cat > "$APP_DIR/claims/services.py" << EOL
 from .models import VerificationLog
+from django.utils.translation import gettext_lazy as _ # <-- Add import
 
 def verify_claim_with_agent(claim, editor, new_status, notes):
     """
@@ -60,7 +61,7 @@ def verify_claim_with_agent(claim, editor, new_status, notes):
         editor=editor,
         previous_status=claim.truthfulness_status,
         new_status=new_status,
-        notes=f"Verification triggered by API: {notes}"
+        notes=_(f"Verification triggered by API: {notes}") # <-- Wrap string
     )
     claim.truthfulness_status = new_status
     claim.save()
@@ -113,9 +114,10 @@ echo "Creating user groups..."
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from claims.models import Claim
+from django.utils.translation import gettext_lazy as _
 
-Group.objects.get_or_create(name='Contributors')
-editors, created = Group.objects.get_or_create(name='Editors')
+Group.objects.get_or_create(name=_('Contributors'))
+editors, created = Group.objects.get_or_create(name=_('Editors'))
 
 if created:
     content_type = ContentType.objects.get_for_model(Claim)
@@ -124,9 +126,9 @@ if created:
         content_type=content_type,
     )
     editors.permissions.add(permission)
-    print("Editors group created and 'can_verify_claim' permission assigned.")
+    print(_("Editors group created and 'can_verify_claim' permission assigned."))
 else:
-    print("Editors group already exists.")
+    print(_("Editors group already exists."))
 END
 )
 

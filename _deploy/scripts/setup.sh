@@ -107,11 +107,23 @@ check_dependencies() {
         command -v "$1" >/dev/null 2>&1
     }
 
+    # Get OS info
+    if [ -f /etc/os-release ]; then
+        . /etc/os-release
+    fi
+
     # List of all required commands
-    REQUIRED_COMMANDS="python3 git curl tar lsof pgrep pkill"
+    REQUIRED_COMMANDS="python3 git curl tar lsof pgrep pkill gettext"
     
     if [ "${SETUP_MODE:-}" == "DOCKER" ]; then
         REQUIRED_COMMANDS="$REQUIRED_COMMANDS docker"
+    else
+        # For simple mode, we need sqlite3. On openSUSE, this requires the full python313 package.
+        if [[ "$ID_LIKE" == *"suse"* ]]; then
+            if ! python3 -c "import sqlite3" &> /dev/null; then
+                MISSING_DEPS+=("python313")
+            fi
+        fi
     fi
 
     # If using AI agents in simple mode, check for Redis.
@@ -120,10 +132,14 @@ check_dependencies() {
             echo "---" >&2
             echo "Error: Redis is required for AI agents in simple mode, but 'redis-server' was not found in your PATH." >&2
             echo "Please install Redis on your system." >&2
-            if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+            if [[ "$ID" == "ubuntu" || "$ID" == "debian" ]]; then
                 echo "On Debian/Ubuntu, try: sudo apt-get update && sudo apt-get install redis-server" >&2
+            elif [[ "$ID" == "opensuse"* || "$ID_LIKE" == *"suse"* ]]; then
+                echo "On openSUSE, try: sudo zypper install redis" >&2
             elif [[ "$OSTYPE" == "darwin"* ]]; then
                 echo "On macOS with Homebrew, try: brew install redis" >&2
+            else
+                echo "Please install redis-server using your system's package manager." >&2
             fi
             echo "---" >&2
             exit 1
@@ -146,6 +162,23 @@ check_dependencies() {
         echo "Error: Missing system dependencies:" >&2
         for dep in "${MISSING_DEPS[@]}"; do
             echo "  - $dep" >&2
+            if [ "$dep" == "gettext" ]; then
+                echo "    'gettext' is required for translations." >&2
+                if [[ "$ID" == "ubuntu" || "$ID" == "debian" ]]; then
+                    echo "    On Debian/Ubuntu, try: sudo apt-get install gettext" >&2
+                elif [[ "$ID" == "opensuse"* || "$ID_LIKE" == *"suse"* ]]; then
+                    echo "    On openSUSE, try: sudo zypper install gettext-tools" >&2
+                elif [[ "$OSTYPE" == "darwin"* ]]; then
+                    echo "    On macOS with Homebrew, try: brew install gettext" >&2
+                else
+                    echo "    Please install gettext using your system's package manager." >&2
+                fi
+            fi
+            if [ "$dep" == "python313" ]; then
+                echo "    On openSUSE, your python3 installation is missing the 'sqlite3' module." >&2
+                echo "    This is likely because you have 'python313-base' installed instead of the full 'python313' package." >&2
+                echo "    Please run 'sudo zypper install python313' to install the full package." >&2
+            fi
         done
         exit 1
     fi
@@ -294,6 +327,21 @@ case "$COMMAND" in
         source "$SCRIPT_DIR/phase5_setup.sh"
         source "$SCRIPT_DIR/phase6_setup.sh"
         
+        echo ">>> Setting up translation files..."
+        cd "$APP_DIR"
+        # Ensure we are in the virtualenv
+        source venv/bin/activate
+
+        # Copy pre-translated .po files
+        echo "Copying pre-translated .po files..."
+        mkdir -p "locale"
+        cp -r "$DEPLOY_SRC_DIR/locale/." "locale/"
+
+        # Compile the messages for use
+        echo "Compiling translation files..."
+        python manage.py compilemessages
+        cd "$PROJECT_DIR" # Go back to project root
+
         echo "All setup phases complete!"
         if [ "$SETUP_MODE" == "DOCKER" ]; then
             echo "To start the Docker environment, run: docker-compose up"

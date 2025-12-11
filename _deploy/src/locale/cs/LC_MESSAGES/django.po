@@ -1,0 +1,254 @@
+# Czech translations for project
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: project-version\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-11 15:00+0000\n"
+"PO-Revision-Date: 2025-12-11 15:00+0000\n"
+"Last-Translator: Gemini <gemini@google.com>\n"
+"Language-Team: Czech\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Statement"
+msgstr "Tvrzení"
+
+msgid "Evidence"
+msgstr "Důkaz"
+
+msgid "Status"
+msgstr "Stav"
+
+msgid "Latest Claims"
+msgstr "Nejnovější tvrzení"
+
+msgid "Create a New Claim"
+msgstr "Vytvořit nové tvrzení"
+
+msgid "Edit Claim"
+msgstr "Upravit tvrzení"
+
+msgid "Save Changes"
+msgstr "Uložit změny"
+
+msgid "Submit Claim"
+msgstr "Odeslat tvrzení"
+
+msgid "Claim Details"
+msgstr "Podrobnosti o tvrzení"
+
+msgid "True"
+msgstr "Pravda"
+
+msgid "False"
+msgstr "Nepravda"
+
+msgid "Needs More Info"
+msgstr "Vyžaduje více informací"
+
+msgid "Needs Info"
+msgstr "Vyžaduje informace"
+
+msgid "Bio"
+msgstr "Bio"
+
+msgid "No bio provided."
+msgstr "Životopis nebyl poskytnut."
+
+msgid "Submitted Claims"
+msgstr "Odeslaná tvrzení"
+
+msgid "Search claims..."
+msgstr "Hledat tvrzení..."
+
+msgid "Search"
+msgstr "Hledat"
+
+msgid "Filter by tag:"
+msgstr "Filtrovat podle štítku:"
+
+msgid "All Tags"
+msgstr "Všechny štítky"
+
+msgid "Truthfulness:"
+msgstr "Pravdivost:"
+
+msgid "All"
+msgstr "Vše"
+
+msgid "Process:"
+msgstr "Proces:"
+
+msgid "Human"
+msgstr "Člověk"
+
+msgid "AI"
+msgstr "UI"
+
+msgid "Unverified"
+msgstr "Neověřeno"
+
+msgid "Human Verified"
+msgstr "Ověřeno člověkem"
+
+msgid "AI Verified"
+msgstr "Ověřeno UI"
+
+msgid "Draft"
+msgstr "Koncept"
+
+msgid "No claims have been submitted yet."
+msgstr "Zatím nebyla odeslána žádná tvrzení."
+
+msgid "Please provide as much detail as possible, including links to evidence."
+msgstr "Uveďte co nejvíce podrobností, včetně odkazů na důkazy."
+
+msgid "Authored by"
+msgstr "Autor"
+
+msgid "Submitter's Context"
+msgstr "Kontext odesílatele"
+
+msgid "No evidence provided."
+msgstr "Nebyl poskytnut žádný důkaz."
+
+msgid "Verification History"
+msgstr "Historie ověřování"
+
+msgid "No verification history for this claim."
+msgstr "Pro toto tvrzení neexistuje žádná historie ověřování."
+
+msgid "Editor Actions"
+msgstr "Akce editora"
+
+msgid "Verify (True)"
+msgstr "Ověřit (Pravda)"
+
+msgid "Reject (False)"
+msgstr "Odmítnout (Nepravda)"
+
+msgid "Verify with AI"
+msgstr "Ověřit pomocí UI"
+
+msgid "No claims found matching your search."
+msgstr "Nebyla nalezena žádná tvrzení odpovídající vašemu hledání."
+
+msgid "Your Notifications"
+msgstr "Vaše oznámení"
+
+msgid "You have no notifications."
+msgstr "Nemáte žádná oznámení."
+
+msgid "VeriClaim"
+msgstr "VeriClaim"
+
+msgid "VeriClaim Logo"
+msgstr "Logo VeriClaim"
+
+msgid "All Claims"
+msgstr "Všechna tvrzení"
+
+msgid "Admin"
+msgstr "Správa"
+
+msgid "Notifications"
+msgstr "Oznámení"
+
+msgid "Log out"
+msgstr "Odhlásit se"
+
+msgid "Log in"
+msgstr "Přihlásit se"
+
+msgid "Sign in to your account"
+msgstr "Přihlaste se ke svému účtu"
+
+msgid "Forgot Password?"
+msgstr "Zapomenuté heslo?"
+
+msgid "Sign In"
+msgstr "Přihlásit se"
+
+msgid "Sign Up"
+msgstr "Zaregistrovat se"
+
+msgid "Sign Out"
+msgstr "Odhlásit se"
+
+msgid "Are you sure you want to sign out?"
+msgstr "Opravdu se chcete odhlásit?"
+
+msgid "Confirm Status Change"
+msgstr "Potvrdit změnu stavu"
+
+msgid "AI Agent Configuration"
+msgstr "Konfigurace agenta UI"
+
+msgid "A short user biography."
+msgstr "Krátký životopis uživatele."
+
+msgid "Score based on verified claims."
+msgstr "Skóre na základě ověřených tvrzení."
+
+msgid "Designates whether this user can verify claims."
+msgstr "Určuje, zda tento uživatel může ověřovat tvrzení."
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Success"
+msgstr "Úspěch"
+
+msgid "Warning"
+msgstr "Varování"
+
+msgid "Danger"
+msgstr "Nebezpečí"
+
+msgid "Tag Name"
+msgstr "Název štítku"
+
+msgid "Hex color for UI badges."
+msgstr "Hexadecimální barva pro odznaky v UI."
+
+msgid "Verified by Human"
+msgstr "Ověřeno člověkem"
+
+msgid "Verified by AI"
+msgstr "Ověřeno UI"
+
+msgid "The assertion or statement to be fact-checked."
+msgstr "Tvrzení nebo prohlášení, které má být ověřeno."
+
+msgid "Provide any context, reasoning, or background to support your claim."
+msgstr "Poskytněte jakýkoli kontext, zdůvodnění nebo pozadí na podporu svého tvrzení."
+
+msgid "Confidence score from AI verification (0.0-1.0)."
+msgstr "Skóre spolehlivosti z ověření UI (0.0-1.0)."
+
+msgid "Can change verification status"
+msgstr "Může změnit stav ověření"
+
+msgid "A URL to a source that supports the evidence."
+msgstr "URL na zdroj, který podporuje důkazy."
+
+msgid "A detailed explanation of the evidence, such as a quote, summary, or observation."
+msgstr "Podrobné vysvětlení důkazů, jako je citace, shrnutí nebo pozorování."
+
+msgid "Is this the main source of evidence?"
+msgstr "Je toto hlavní zdroj důkazů?"
+
+msgid "Why was this status changed?"
+msgstr "Proč byl tento stav změněn?"
+
+msgid "User Information"
+msgstr "Informace o uživateli"
+
+msgid "General"
+msgstr "Obecné"
+
+msgid "Verification"
+msgstr "Ověření"

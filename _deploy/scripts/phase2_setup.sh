@@ -23,14 +23,15 @@ cat > "$APP_DIR/users/models.py" << EOL
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _ # <-- Add import
 
 class User(AbstractUser):
-    bio = models.TextField(blank=True, help_text="A short user biography.")
+    bio = models.TextField(blank=True, help_text=_("A short user biography.")) # <-- Wrap string
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
-    reputation_score = models.IntegerField(default=0, help_text="Score based on verified claims.")
+    reputation_score = models.IntegerField(default=0, help_text=_("Score based on verified claims.")) # <-- Wrap string
     is_verified_editor = models.BooleanField(
         default=False,
-        help_text="Designates whether this user can verify claims."
+        help_text=_("Designates whether this user can verify claims.") # <-- Wrap string
     )
 
     class Meta:
@@ -38,10 +39,10 @@ class User(AbstractUser):
 
 class Notification(models.Model):
     class Severity(models.TextChoices):
-        INFO = 'IN', 'Info'
-        SUCCESS = 'SU', 'Success'
-        WARNING = 'WA', 'Warning'
-        DANGER = 'DA', 'Danger'
+        INFO = 'IN', _('Info') # <-- Wrap string
+        SUCCESS = 'SU', _('Success') # <-- Wrap string
+        WARNING = 'WA', _('Warning') # <-- Wrap string
+        DANGER = 'DA', _('Danger') # <-- Wrap string
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -71,9 +72,9 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
 class Tag(models.Model):
-    name = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=50, unique=True, verbose_name=_("Tag Name"))
     slug = models.SlugField(max_length=50, unique=True)
-    color_hex = models.CharField(max_length=7, default='#828282', help_text="Hex color for UI badges.")
+    color_hex = models.CharField(max_length=7, default='#828282', help_text=_("Hex color for UI badges."))
 
     def __str__(self):
         return self.name
@@ -90,8 +91,8 @@ class Claim(models.Model):
         on_delete=models.CASCADE,
         related_name='claims'
     )
-    statement = models.TextField(help_text="The assertion or statement to be fact-checked.")
-    submitter_context = models.TextField(blank=True, help_text="Provide any context, reasoning, or background to support your claim.")
+    statement = models.TextField(help_text=_("The assertion or statement to be fact-checked."))
+    submitter_context = models.TextField(blank=True, help_text=_("Provide any context, reasoning, or background to support your claim."))
 
     class TruthfulnessStatus(models.TextChoices):
         TRUE = 'TR', _('True')
@@ -111,7 +112,7 @@ class Claim(models.Model):
         db_index=True
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name='claims')
-    ai_confidence_score = models.FloatField(null=True, blank=True, help_text="Confidence score from AI verification (0.0-1.0).")
+    ai_confidence_score = models.FloatField(null=True, blank=True, help_text=_("Confidence score from AI verification (0.0-1.0)."))
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -125,7 +126,7 @@ class Claim(models.Model):
 
     class Meta:
         permissions = [
-            ("can_verify_claim", "Can change verification status"),
+            ("can_verify_claim", _("Can change verification status")),
         ]
 
 class Evidence(models.Model):
@@ -134,9 +135,9 @@ class Evidence(models.Model):
         on_delete=models.CASCADE,
         related_name='evidence'
     )
-    url = models.URLField(blank=True, null=True, help_text="A URL to a source that supports the evidence.")
-    description = models.TextField(blank=True, help_text="A detailed explanation of the evidence, such as a quote, summary, or observation.")
-    is_primary_source = models.BooleanField(default=False, help_text="Is this the main source of evidence?")
+    url = models.URLField(blank=True, null=True, help_text=_("A URL to a source that supports the evidence."))
+    description = models.TextField(blank=True, help_text=_("A detailed explanation of the evidence, such as a quote, summary, or observation."))
+    is_primary_source = models.BooleanField(default=False, help_text=_("Is this the main source of evidence?"))
     created_at = models.DateTimeField(auto_now_add=True)
 
 class VerificationLog(models.Model):
@@ -154,7 +155,7 @@ class VerificationLog(models.Model):
     new_truthfulness = models.CharField(max_length=2, choices=Claim.TruthfulnessStatus.choices)
     previous_process_status = models.CharField(max_length=2, choices=Claim.ProcessStatus.choices, null=True)
     new_process_status = models.CharField(max_length=2, choices=Claim.ProcessStatus.choices, null=True)
-    notes = models.TextField(help_text="Why was this status changed?")
+    notes = models.TextField(help_text=_("Why was this status changed?"))
     timestamp = models.DateTimeField(auto_now_add=True)
 EOL
 
@@ -189,17 +190,18 @@ echo "Configuring Django admin..."
 cat > "$APP_DIR/users/admin.py" << EOL
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.utils.translation import gettext_lazy as _ # <-- Add import
 from .models import User
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
-        (None, {'fields': ('bio', 'avatar', 'reputation_score', 'is_verified_editor')}),
+        (_("User Information"), {'fields': ('bio', 'avatar', 'reputation_score', 'is_verified_editor')}), # <-- Wrap title
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
-        (None, {'fields': ('bio', 'avatar', 'reputation_score', 'is_verified_editor')}),
+        (_("User Information"), {'fields': ('bio', 'avatar', 'reputation_score', 'is_verified_editor')}), # <-- Wrap title
     )
-    list_display = UserAdmin.list_display + ('is_verified_editor',)
+    list_display = UserAdmin.list_display + ('is_verified_editor',) # The header 'is_verified_editor' will be automatically translated by Django's admin.
 
 EOL
 
@@ -210,6 +212,7 @@ if [ "${USE_AI_AGENTS,,}" = "true" ]; then
 from django.contrib import admin, messages
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
+from django.utils.translation import gettext_lazy as _ # <-- Add import
 from .models import Claim, Evidence, VerificationLog
 from .admin_forms import VerificationNotesForm, ClaimAdminForm
 from .tasks import verify_claim_with_ai
@@ -225,27 +228,27 @@ class ClaimAdmin(admin.ModelAdmin):
     list_display = ('statement', 'truthfulness_status', 'process_status', 'author', 'created_at', 'ai_confidence_score')
     list_filter = ('truthfulness_status', 'process_status', 'tags', 'created_at')
     search_fields = ('statement', 'author__username')
-    actions = ['verify_claims', 'reject_claims', 'verify_claims_with_ai']
+    actions = ['verify_claims', 'reject_claims', 'verify_claims_with_ai'] # Actions will automatically be translated by Django admin
     
     readonly_fields = ('ai_confidence_score',)
     
     fieldsets = (
-        (None, {
+        (_("General"), { # <-- Wrap title
             'fields': ('statement', 'author', 'tags')
         }),
-        ('Status', {
+        (_("Status"), { # <-- Wrap title
             'fields': ('truthfulness_status', 'process_status',),
         }),
-        ('Verification', {
+        (_("Verification"), { # <-- Wrap title
             'fields': ('submitter_context', 'ai_confidence_score'),
         }),
     )
 
-    @admin.action(description='Verify selected claims with AI')
+    @admin.action(description=_('Verify selected claims with AI')) # <-- Wrap description
     def verify_claims_with_ai(self, request, queryset):
         for claim in queryset:
             verify_claim_with_ai.delay(claim.id)
-        self.message_user(request, f"AI verification has been queued for {queryset.count()} claims.", messages.INFO)
+        self.message_user(request, _(f"AI verification has been queued for {queryset.count()} claims."), messages.INFO) # <-- Wrap message
         return HttpResponseRedirect(request.get_full_path())
 
     def save_model(self, request, obj, form, change):
@@ -265,7 +268,7 @@ class ClaimAdmin(admin.ModelAdmin):
         # If status has changed, create a log entry
         if (previous_truthfulness and obj.truthfulness_status != previous_truthfulness) or \
            (previous_process_status and obj.process_status != previous_process_status):
-            notes = form.cleaned_data.get('change_reason', 'Status changed directly in admin.')
+            notes = form.cleaned_data.get('change_reason', _('Status changed directly in admin.')) # <-- Wrap string
             VerificationLog.objects.create(
                 claim=obj,
                 editor=request.user,
@@ -289,7 +292,7 @@ class ClaimAdmin(admin.ModelAdmin):
                         editor=request.user,
                         previous_truthfulness=claim.truthfulness_status,
                         new_truthfulness=new_truthfulness_status,
-                        previous_process_status=claim.process_status,
+                        previous_process_status=new_process_status,
                         new_process_status=new_process_status,
                         notes=notes
                     )
@@ -297,7 +300,7 @@ class ClaimAdmin(admin.ModelAdmin):
                     claim.process_status = new_process_status
                     claim.save()
                 
-                self.message_user(request, f"Successfully updated {queryset.count()} claims.", messages.SUCCESS)
+                self.message_user(request, _(f"Successfully updated {queryset.count()} claims."), messages.SUCCESS) # <-- Wrap message
                 return HttpResponseRedirect(request.get_full_path())
         else:
             form = VerificationNotesForm()
@@ -309,11 +312,11 @@ class ClaimAdmin(admin.ModelAdmin):
             'process_status_to_set': new_process_status.label,
         })
 
-    @admin.action(description='Verify selected claims')
+    @admin.action(description=_('Verify selected claims')) # <-- Wrap description
     def verify_claims(self, request, queryset):
         return self.update_status(request, queryset, Claim.TruthfulnessStatus.TRUE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
-    @admin.action(description='Reject selected claims')
+    @admin.action(description=_('Reject selected claims')) # <-- Wrap description
     def reject_claims(self, request, queryset):
         return self.update_status(request, queryset, Claim.TruthfulnessStatus.FALSE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
@@ -334,6 +337,7 @@ else
 from django.contrib import admin, messages
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
+from django.utils.translation import gettext_lazy as _ # <-- Add import
 from .models import Claim, Evidence, VerificationLog
 from .admin_forms import VerificationNotesForm, ClaimAdminForm
 
@@ -348,16 +352,16 @@ class ClaimAdmin(admin.ModelAdmin):
     list_display = ('statement', 'truthfulness_status', 'process_status', 'author', 'created_at')
     list_filter = ('truthfulness_status', 'process_status', 'tags', 'created_at')
     search_fields = ('statement', 'author__username')
-    actions = ['verify_claims', 'reject_claims']
+    actions = ['verify_claims', 'reject_claims'] # Actions will automatically be translated by Django admin
     
     fieldsets = (
-        (None, {
+        (_("General"), { # <-- Wrap title
             'fields': ('statement', 'author', 'tags')
         }),
-        ('Status', {
+        (_("Status"), { # <-- Wrap title
             'fields': ('truthfulness_status', 'process_status',),
         }),
-        ('Verification', {
+        (_("Verification"), { # <-- Wrap title
             'fields': ('submitter_context', 'ai_confidence_score'),
         }),
     )
@@ -379,7 +383,7 @@ class ClaimAdmin(admin.ModelAdmin):
         # If status has changed, create a log entry
         if (previous_truthfulness and obj.truthfulness_status != previous_truthfulness) or \
            (previous_process_status and obj.process_status != previous_process_status):
-            notes = form.cleaned_data.get('change_reason', 'Status changed directly in admin.')
+            notes = form.cleaned_data.get('change_reason', _('Status changed directly in admin.')) # <-- Wrap string
             VerificationLog.objects.create(
                 claim=obj,
                 editor=request.user,
@@ -403,7 +407,7 @@ class ClaimAdmin(admin.ModelAdmin):
                         editor=request.user,
                         previous_truthfulness=claim.truthfulness_status,
                         new_truthfulness=new_truthfulness_status,
-                        previous_process_status=claim.process_status,
+                        previous_process_status=new_process_status,
                         new_process_status=new_process_status,
                         notes=notes
                     )
@@ -411,7 +415,7 @@ class ClaimAdmin(admin.ModelAdmin):
                     claim.process_status = new_process_status
                     claim.save()
                 
-                self.message_user(request, f"Successfully updated {queryset.count()} claims.", messages.SUCCESS)
+                self.message_user(request, _(f"Successfully updated {queryset.count()} claims."), messages.SUCCESS) # <-- Wrap message
                 return HttpResponseRedirect(request.get_full_path())
         else:
             form = VerificationNotesForm()
@@ -423,11 +427,11 @@ class ClaimAdmin(admin.ModelAdmin):
             'process_status_to_set': new_process_status.label,
         })
 
-    @admin.action(description='Verify selected claims')
+    @admin.action(description=_('Verify selected claims')) # <-- Wrap description
     def verify_claims(self, request, queryset):
         return self.update_status(request, queryset, Claim.TruthfulnessStatus.TRUE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
-    @admin.action(description='Reject selected claims')
+    @admin.action(description=_('Reject selected claims')) # <-- Wrap description
     def reject_claims(self, request, queryset):
         return self.update_status(request, queryset, Claim.TruthfulnessStatus.FALSE, Claim.ProcessStatus.VERIFIED_BY_HUMAN)
 
@@ -454,7 +458,7 @@ cat > "$APP_DIR/templates/admin/claim_status_intermediate.html" << EOL
 {% block content %}
 <form method="post">
     {% csrf_token %}
-    <p>You have selected the following claims to be updated to '{{ truthfulness_status_to_set }}' (Truthfulness) and '{{ process_status_to_set }}' (Process). Please provide a reason for this change below:</p>
+    <p>{% blocktrans %}You have selected the following claims to be updated to '{{ truthfulness_status_to_set }}' (Truthfulness) and '{{ process_status_to_set }}' (Process). Please provide a reason for this change below:{% endblocktrans %}</p>
     
     <ul>
         {% for claim in claims %}
@@ -479,7 +483,7 @@ cat > "$APP_DIR/templates/admin/claim_status_intermediate.html" << EOL
         {% endfor %}
         <input type="hidden" name="action" value="{{ request.POST.action }}">
         <input type="hidden" name="apply" value="true">
-        <input type="submit" value="Confirm Status Change">
+        <input type="submit" value="{% translate "Confirm Status Change" %}">
     </div>
 </form>
 {% endblock %}
